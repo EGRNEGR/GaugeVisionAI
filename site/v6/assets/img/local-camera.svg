@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-labelledby="title">
+  <title id="title">Инженерная схема наблюдения камерой за прибором</title>
+  <rect width="800" height="450" fill="#e9ebe4"/>
+  <path d="M82 85h636v280H82zM82 147h636m-636 159h636" fill="none" stroke="#a1aeac" stroke-width="3"/>
+  <path d="m294 182 161-40m-161 119 161 40" fill="none" stroke="#577371" stroke-width="3" stroke-dasharray="7 9"/>
+  <rect x="141" y="171" width="153" height="103" rx="11" fill="none" stroke="#30444c" stroke-width="5"/>
+  <path d="M165 275v33h75" fill="none" stroke="#30444c" stroke-width="5"/>
+  <circle cx="239" cy="223" r="29" fill="none" stroke="#30444c" stroke-width="5"/>
+  <circle cx="554" cy="223" r="95" fill="#f4f4ec" stroke="#30444c" stroke-width="5"/>
+  <path d="M496 240a61 61 0 0 1 119 0m-61-17 31-38" fill="none" stroke="#a95635" stroke-width="6"/>
+</svg>

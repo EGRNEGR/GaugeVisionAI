@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-labelledby="title">
+  <title id="title">Инженерная схема ручной записи показания</title>
+  <rect width="800" height="450" fill="#e9ebe4"/>
+  <g stroke="#9ba7a6" fill="none" stroke-width="3"><path d="M92 58h616v334H92zM404 58v334M118 126h260m52 0h252M118 188h260m52 0h252M118 250h260m52 0h252M118 312h260m52 0h252"/></g>
+  <g fill="#30444c" font-family="monospace"><text x="122" y="106" font-size="24">ЖУРНАЛ ОБХОДА</text><text x="122" y="167" font-size="20">08:30</text><text x="430" y="167" font-size="20">4,2 бар</text></g>
+  <path d="m498 292 122-81 14 22-122 80-30 5z" fill="#a95635"/>
+</svg>

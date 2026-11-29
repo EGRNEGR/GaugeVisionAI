@@ -1,0 +1,1412 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Лабораторный черновик ТЗ GaugeVision AI</title>
+<link rel="icon" href="../img/favicon.svg" type="image/svg+xml">
+<style>
+html { background: #e9ebe4; color: #293c43; }
+body { margin: auto; max-width: 75rem; padding: 1.5rem; font: 1rem/1.55 system-ui, sans-serif; }
+a { color: #23524e; }
+article { background: #f8f8f0; padding: clamp(1rem, 3vw, 3rem); border: 1px solid #a1aeac; }
+.table-scroll { overflow-x: auto; }
+table { border-collapse: collapse; font-size: .9rem; }
+th,td { border: 1px solid #a1aeac; padding: .35rem .55rem; text-align: left; }
+blockquote { border-inline-start: .2rem solid #a95635; margin-inline: 0; padding-inline-start: 1rem; }
+</style></head><body>
+<p><a href="../../index.html">GaugeVision AI</a> | <a href="stand-spec.md">Исходный Markdown</a></p>
+<article><h1>Демонстрационный черновик со стенда</h1>
+<p>Объект, данные и цены в этом примере условны.</p>
+<h1>Проект дефектной ведомости и Технического задания на модернизацию КИПиА № ТЗ-КИП-20261129-01</h1>
+<blockquote>
+<p><strong>ВАЖНОЕ ПРИМЕЧАНИЕ: GaugeVision AI является информационно-аналитической системой вспомогательного видеомониторинга, НЕ является средством измерений утверждённого типа (ФЗ-102 «Об обеспечении единства измерений») и НЕ подлежит применению в контурах противоаварийной автоматической защиты (ПАЗ) и непосредственного управления технологическим процессом. Настоящий документ сформирован автоматически как ИНЖЕНЕРНЫЙ ПРОЕКТ (черновик) и подлежит обязательной экспертной проверке, уточнению по опросным листам и утверждению в установленном порядке.</strong></p>
+</blockquote>
+<p><strong>Энергообъект:</strong> Демонстрационный контур (Стенд GaugeVision)</p>
+<p><strong>Цех / узел:</strong> Участок № 1</p>
+<p><strong>Заказчик:</strong> Учебный стенд</p>
+<p><strong>Исполнитель:</strong> Служба КИПиА, АСУ ТП и видеоаналитики GaugeVision AI</p>
+<p><strong>Период обследования:</strong> Текущая смена (12 часов) (28.11.2026 23:43 UTC — 29.11.2026 11:43 UTC)</p>
+<p><strong>Фактический охват БД SQLite:</strong> 237 записей (0.33 ч из 12 ч), событий в окне: 30</p>
+<p><strong>Дата формирования:</strong> 29.11.2026</p>
+<p><strong>Режим генерации:</strong> <code>deterministic</code></p>
+<blockquote>
+<p><strong>Резюме обследования:</strong> По результатам видеомониторинга за период «Текущая смена (12 часов)» обследовано 52 аналоговых приборов КИПиА (средний индекс техсостояния — 87,4%, инцидентов за период — 30). Выявлено 18 позиций с замечаниями (критическое состояние — 1, деградация — 7, только оптика/связь — 9). Предварительная оценка модернизации 9 приоритетных позиций: ориентировочный CAPEX 844.7 тыс. ₽, чистый годовой эффект 2153.4 тыс. ₽/год (с учётом OPEX 72.0 тыс. ₽/год), ориентировочный срок окупаемости — 5 мес. (0,39 года). Примечание по охвату данных: в архиве SQLite за запрошенные 12 ч зафиксировано 237 отсчётов (фактический охват 0.33 ч); для окончательного ТЗ требуется накопление полной истории за весь период обследования.</p>
+</blockquote>
+<h2>1. Паспорт обследуемого технологического узла и реестр аналоговых КИПиА</h2>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+  <th>Поз. (код)</th>
+  <th>Наименование прибора</th>
+  <th>Узел / цех</th>
+  <th>Шкала</th>
+  <th>Уставки (LL / L / H / HH)</th>
+  <th>Канал контроля</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><code>К1-Р01</code></td>
+  <td>Манометр острого пара котла К-1 (МТП-160)</td>
+  <td>Котлоагрегаты</td>
+  <td>0,00–16,00 МПа</td>
+  <td>LL=2,00, L=4,00, H=14,20, HH=15,20</td>
+  <td>Камера CV (живой поток)</td>
+</tr>
+<tr>
+  <td><code>К1-Т01</code></td>
+  <td>Термометр перегретого пара котла К-1</td>
+  <td>Котлоагрегаты</td>
+  <td>0,0–600,0 °C</td>
+  <td>LL=485,0, L=505,0, H=555,0, HH=565,0</td>
+  <td>Стендовая симуляция (edge-ktc-01)</td>
+</tr>
+<tr>
+  <td><code>К1-У01</code></td>
+  <td>Уровнемер барабана котла К-1</td>
+  <td>Котлоагрегаты</td>
+  <td>−200–200 мм</td>
+  <td>LL=−120, L=−75, H=75, HH=120</td>
+  <td>Стендовая симуляция (edge-ktc-01)</td>
+</tr>
+<tr>
+  <td><code>К1-ТН1</code></td>
+  <td>Тягонапоромер топки котла К-1</td>
+  <td>Котлоагрегаты</td>
+  <td>−500–100 Па</td>
+  <td>LL=−360, L=−240, H=−15, HH=20</td>
+  <td>Стендовая симуляция (edge-ktc-01)</td>
+</tr>
+<tr>
+  <td><code>К2-Р01</code></td>
+  <td>Манометр острого пара котла К-2</td>
+  <td>Котлоагрегаты</td>
+  <td>0,00–16,00 МПа</td>
+  <td>LL=2,00, L=4,00, H=14,20, HH=15,20</td>
+  <td>Стендовая симуляция (edge-ktc-01)</td>
+</tr>
+<tr>
+  <td><code>К2-F01</code></td>
+  <td>Расходомер острого пара котла К-2</td>
+  <td>Котлоагрегаты</td>
+  <td>0–400 т/ч</td>
+  <td>LL=80, L=120, H=340, HH=370</td>
+  <td>Стендовая симуляция (edge-ktc-01)</td>
+</tr>
+<tr>
+  <td><code>ТА1-Р01</code></td>
+  <td>Манометр пара перед стопорным клапаном Т-1</td>
+  <td>Турбоагрегаты</td>
+  <td>0,00–16,00 МПа</td>
+  <td>LL=9,50, L=11,00, H=14,00, HH=14,80</td>
+  <td>Стендовая симуляция (edge-ktc-01)</td>
+</tr>
+<tr>
+  <td><code>ТА1-Т01</code></td>
+  <td>Термометр свежего пара ЦВД турбины Т-1</td>
+  <td>Турбоагрегаты</td>
+  <td>0,0–600,0 °C</td>
+  <td>LL=480,0, L=500,0, H=550,0, HH=560,0</td>
+  <td>Стендовая симуляция (edge-ktc-01)</td>
+</tr>
+<tr>
+  <td><code>ТА1-Р02</code></td>
+  <td>Вакуумметр конденсатора турбины Т-1</td>
+  <td>Турбоагрегаты</td>
+  <td>−100,0–0,0 кПа</td>
+  <td>LL=−98,0, L=−96,5, H=−84,0, HH=−78,0</td>
+  <td>Стендовая симуляция (edge-ktc-01)</td>
+</tr>
+<tr>
+  <td><code>ТА1-Р03</code></td>
+  <td>Манометр масла смазки подшипников Т-1</td>
+  <td>Турбоагрегаты</td>
+  <td>0,000–0,600 МПа</td>
+  <td>LL=0,070, L=0,095, H=0,220, HH=0,260</td>
+  <td>Стендовая симуляция (edge-ktc-01)</td>
+</tr>
+<tr>
+  <td><code>ТА2-Р01</code></td>
+  <td>Манометр свежего пара турбины Т-2</td>
+  <td>Турбоагрегаты</td>
+  <td>0,00–16,00 МПа</td>
+  <td>LL=9,50, L=11,00, H=14,00, HH=14,80</td>
+  <td>Стендовая симуляция (edge-ktc-01)</td>
+</tr>
+<tr>
+  <td><code>ТА2-Т02</code></td>
+  <td>Термометр баббита упорного подшипника Т-2</td>
+  <td>Турбоагрегаты</td>
+  <td>0,0–120,0 °C</td>
+  <td>LL=25,0, L=35,0, H=80,0, HH=90,0</td>
+  <td>Стендовая симуляция (edge-ktc-01)</td>
+</tr>
+<tr>
+  <td><code>ПЭН1-Р1</code></td>
+  <td>Манометр напора питательного насоса ПЭН-1</td>
+  <td>Питательный узел</td>
+  <td>0,00–25,00 МПа</td>
+  <td>LL=14,00, L=15,80, H=21,00, HH=22,50</td>
+  <td>Стендовая симуляция (edge-ktc-01)</td>
+</tr>
+<tr>
+  <td><code>ПЭН2-Р1</code></td>
+  <td>Манометр напора питательного насоса ПЭН-2</td>
+  <td>Питательный узел</td>
+  <td>0,00–25,00 МПа</td>
+  <td>LL=14,00, L=15,80, H=21,00, HH=22,50</td>
+  <td>Стендовая симуляция (edge-ktc-01)</td>
+</tr>
+<tr>
+  <td><code>К1-F01</code></td>
+  <td>Расходомер острого пара котла К-1</td>
+  <td>Питательный узел</td>
+  <td>0–400 т/ч</td>
+  <td>LL=80, L=120, H=340, HH=370</td>
+  <td>Стендовая симуляция (edge-ktc-01)</td>
+</tr>
+<tr>
+  <td><code>Д6-Р01</code></td>
+  <td>Манометр деаэратора 0,6 МПа №1</td>
+  <td>Питательный узел</td>
+  <td>0,000–1,000 МПа</td>
+  <td>LL=0,480, L=0,520, H=0,660, HH=0,700</td>
+  <td>Стендовая симуляция (edge-ktc-01)</td>
+</tr>
+<tr>
+  <td><code>Д6-У01</code></td>
+  <td>Уровнемер аккумуляторного бака деаэратора №1</td>
+  <td>Питательный узел</td>
+  <td>0,0–100,0 %</td>
+  <td>LL=25,0, L=40,0, H=82,0, HH=90,0</td>
+  <td>Стендовая симуляция (edge-ktc-01)</td>
+</tr>
+<tr>
+  <td><code>ПВД-Т01</code></td>
+  <td>Термометр питательной воды за ПВД-3</td>
+  <td>Питательный узел</td>
+  <td>0,0–300,0 °C</td>
+  <td>LL=175,0, L=190,0, H=240,0, HH=255,0</td>
+  <td>Стендовая симуляция (edge-ktc-01)</td>
+</tr>
+<tr>
+  <td><code>СН1-Р01</code></td>
+  <td>Манометр прямой сетевой воды СН-1</td>
+  <td>Теплосеть и насосная</td>
+  <td>0,000–1,600 МПа</td>
+  <td>LL=0,750, L=0,900, H=1,320, HH=1,450</td>
+  <td>Стендовая симуляция (edge-ktc-01)</td>
+</tr>
+<tr>
+  <td><code>СН1-Р02</code></td>
+  <td>Манометр обратной сетевой воды СН-1</td>
+  <td>Теплосеть и насосная</td>
+  <td>0,000–1,000 МПа</td>
+  <td>LL=0,200, L=0,260, H=0,520, HH=0,600</td>
+  <td>Стендовая симуляция (edge-ktc-01)</td>
+</tr>
+<tr>
+  <td><code>СН1-Т01</code></td>
+  <td>Термометр прямой сетевой магистрали СН-1</td>
+  <td>Теплосеть и насосная</td>
+  <td>0,0–150,0 °C</td>
+  <td>LL=70,0, L=82,0, H=122,0, HH=132,0</td>
+  <td>Стендовая симуляция (edge-ktc-01)</td>
+</tr>
+<tr>
+  <td><code>СН1-Т02</code></td>
+  <td>Термометр обратной сетевой магистрали СН-1</td>
+  <td>Теплосеть и насосная</td>
+  <td>0,0–100,0 °C</td>
+  <td>LL=35,0, L=42,0, H=68,0, HH=75,0</td>
+  <td>Стендовая симуляция (edge-ktc-01)</td>
+</tr>
+<tr>
+  <td><code>СН1-F01</code></td>
+  <td>Расходомер сетевой воды прямой магистрали №1</td>
+  <td>Теплосеть и насосная</td>
+  <td>0–4000 м³/ч</td>
+  <td>LL=900, L=1300, H=3300, HH=3650</td>
+  <td>Стендовая симуляция (edge-ktc-01)</td>
+</tr>
+<tr>
+  <td><code>ПСГ-Р01</code></td>
+  <td>Манометр греющего пара подогревателя ПСГ-1</td>
+  <td>Теплосеть и насосная</td>
+  <td>0,000–1,000 МПа</td>
+  <td>LL=0,090, L=0,140, H=0,380, HH=0,450</td>
+  <td>Стендовая симуляция (edge-ktc-01)</td>
+</tr>
+<tr>
+  <td><code>ГРП-Р01</code></td>
+  <td>Манометр природного газа за ГРП</td>
+  <td>Топливо и тяга</td>
+  <td>0,000–1,000 МПа</td>
+  <td>LL=0,250, L=0,310, H=0,540, HH=0,620</td>
+  <td>Стендовая симуляция (edge-ktc-01)</td>
+</tr>
+<tr>
+  <td><code>ГРП-F01</code></td>
+  <td>Расходомер природного газа котла К-1</td>
+  <td>Топливо и тяга</td>
+  <td>0–30000 м³/ч</td>
+  <td>LL=5000, L=8500, H=24500, HH=27000</td>
+  <td>Стендовая симуляция (edge-ktc-01)</td>
+</tr>
+<tr>
+  <td><code>МН-Р01</code></td>
+  <td>Манометр мазутопровода рециркуляции</td>
+  <td>Топливо и тяга</td>
+  <td>0,00–4,00 МПа</td>
+  <td>LL=1,60, L=2,00, H=3,30, HH=3,65</td>
+  <td>Стендовая симуляция (edge-ktc-01)</td>
+</tr>
+<tr>
+  <td><code>МН-Т01</code></td>
+  <td>Термометр мазута после подогревателей</td>
+  <td>Топливо и тяга</td>
+  <td>0,0–160,0 °C</td>
+  <td>LL=90,0, L=100,0, H=132,0, HH=142,0</td>
+  <td>Стендовая симуляция (edge-ktc-01)</td>
+</tr>
+<tr>
+  <td><code>ДВ1-Р01</code></td>
+  <td>Напоромер воздуха дутьевого вентилятора ДВ-1</td>
+  <td>Топливо и тяга</td>
+  <td>0,00–6,00 кПа</td>
+  <td>LL=1,20, L=1,80, H=4,60, HH=5,20</td>
+  <td>Стендовая симуляция (edge-ktc-01)</td>
+</tr>
+<tr>
+  <td><code>ДС1-ТН1</code></td>
+  <td>Тягомер уходящих газов перед дымососом ДС-1</td>
+  <td>Топливо и тяга</td>
+  <td>−4,00–0,00 кПа</td>
+  <td>LL=−3,50, L=−3,00, H=−0,90, HH=−0,50</td>
+  <td>Стендовая симуляция (edge-ktc-01)</td>
+</tr>
+<tr>
+  <td><code>ТГ1-РВт</code></td>
+  <td>Ваттметр активной мощности генератора ТГ-1</td>
+  <td>ГРУ и генераторы</td>
+  <td>0,0–120,0 МВт</td>
+  <td>LL=20,0, L=35,0, H=105,0, HH=114,0</td>
+  <td>Стендовая симуляция (edge-ktc-01)</td>
+</tr>
+<tr>
+  <td><code>ТГ1-U01</code></td>
+  <td>Вольтметр статора генератора ТГ-1</td>
+  <td>ГРУ и генераторы</td>
+  <td>0,00–15,00 кВ</td>
+  <td>LL=9,80, L=10,05, H=10,95, HH=11,20</td>
+  <td>Стендовая симуляция (edge-ktc-01)</td>
+</tr>
+<tr>
+  <td><code>ТГ1-I01</code></td>
+  <td>Амперметр тока возбуждения генератора ТГ-1</td>
+  <td>ГРУ и генераторы</td>
+  <td>0–1000 А</td>
+  <td>LL=220, L=320, H=820, HH=900</td>
+  <td>Стендовая симуляция (edge-ktc-01)</td>
+</tr>
+<tr>
+  <td><code>ТГ2-РВт</code></td>
+  <td>Ваттметр активной мощности генератора ТГ-2</td>
+  <td>ГРУ и генераторы</td>
+  <td>0,0–120,0 МВт</td>
+  <td>LL=20,0, L=35,0, H=105,0, HH=114,0</td>
+  <td>Стендовая симуляция (edge-ktc-01)</td>
+</tr>
+<tr>
+  <td><code>РУ6-U01</code></td>
+  <td>Вольтметр секции 6 кВ собственных нужд СН-1</td>
+  <td>ГРУ и генераторы</td>
+  <td>0,00–10,00 кВ</td>
+  <td>LL=5,70, L=5,85, H=6,45, HH=6,60</td>
+  <td>Стендовая симуляция (edge-ktc-01)</td>
+</tr>
+<tr>
+  <td><code>КМП-Р01</code></td>
+  <td>Манометр коллектора осушенного воздуха КИПиА</td>
+  <td>ГРУ и генераторы</td>
+  <td>0,000–1,000 МПа</td>
+  <td>LL=0,500, L=0,560, H=0,800, HH=0,860</td>
+  <td>Стендовая симуляция (edge-ktc-01)</td>
+</tr>
+<tr>
+  <td><code>Щит 1-PI-107</code></td>
+  <td>Щит 1-PI-107</td>
+  <td>Дополнительные камеры</td>
+  <td>0–300 °C</td>
+  <td>не заданы</td>
+  <td>Камера CV (живой поток)</td>
+</tr>
+<tr>
+  <td><code>Щит 1-PI-101</code></td>
+  <td>Щит 1-PI-101</td>
+  <td>Щит 1-PI-107</td>
+  <td>0,00–16,00 МПа</td>
+  <td>не заданы</td>
+  <td>Камера CV (живой поток)</td>
+</tr>
+<tr>
+  <td><code>Щит 1-PI-103</code></td>
+  <td>Щит 1-PI-103</td>
+  <td>Щит 1-PI-107</td>
+  <td>0,0–100,0 кПа</td>
+  <td>не заданы</td>
+  <td>Камера CV (живой поток)</td>
+</tr>
+<tr>
+  <td><code>Щит 1-PI-102</code></td>
+  <td>Щит 1-PI-102</td>
+  <td>Щит 1-PI-107</td>
+  <td>0,000–1,600 МПа</td>
+  <td>не заданы</td>
+  <td>Камера CV (живой поток)</td>
+</tr>
+<tr>
+  <td><code>Щит 1-PI-105</code></td>
+  <td>Щит 1-PI-105</td>
+  <td>Щит 1-PI-107</td>
+  <td>0,000–2,500 МПа</td>
+  <td>не заданы</td>
+  <td>Камера CV (живой поток)</td>
+</tr>
+<tr>
+  <td><code>Щит 1-PI-106</code></td>
+  <td>Щит 1-PI-106</td>
+  <td>Щит 1-PI-107</td>
+  <td>0,0–250,0 кПа</td>
+  <td>не заданы</td>
+  <td>Камера CV (живой поток)</td>
+</tr>
+<tr>
+  <td><code>Щит 1-PI-108</code></td>
+  <td>Щит 1-PI-108</td>
+  <td>Щит 1-PI-107</td>
+  <td>0,00–6,00 МПа</td>
+  <td>не заданы</td>
+  <td>Камера CV (живой поток)</td>
+</tr>
+<tr>
+  <td><code>Щит 1-PI-104</code></td>
+  <td>Щит 1-PI-104</td>
+  <td>Щит 1-PI-107</td>
+  <td>0,0–150,0 °C</td>
+  <td>не заданы</td>
+  <td>Камера CV (живой поток)</td>
+</tr>
+<tr>
+  <td><code>Щит 2-PI-103</code></td>
+  <td>Щит 2-PI-103</td>
+  <td>Дополнительные камеры</td>
+  <td>0,0–100,0 кПа</td>
+  <td>не заданы</td>
+  <td>Камера CV (живой поток)</td>
+</tr>
+<tr>
+  <td><code>Щит 2-PI-101</code></td>
+  <td>Щит 2-PI-101</td>
+  <td>Щит 2-PI-103</td>
+  <td>0,00–16,00 МПа</td>
+  <td>не заданы</td>
+  <td>Камера CV (живой поток)</td>
+</tr>
+<tr>
+  <td><code>Щит 2-PI-104</code></td>
+  <td>Щит 2-PI-104</td>
+  <td>Щит 2-PI-103</td>
+  <td>0,0–150,0 °C</td>
+  <td>не заданы</td>
+  <td>Камера CV (живой поток)</td>
+</tr>
+<tr>
+  <td><code>Щит 2-PI-107</code></td>
+  <td>Щит 2-PI-107</td>
+  <td>Щит 2-PI-103</td>
+  <td>0–300 °C</td>
+  <td>не заданы</td>
+  <td>Камера CV (живой поток)</td>
+</tr>
+<tr>
+  <td><code>Щит 2-PI-108</code></td>
+  <td>Щит 2-PI-108</td>
+  <td>Щит 2-PI-103</td>
+  <td>0,00–6,00 МПа</td>
+  <td>не заданы</td>
+  <td>Камера CV (живой поток)</td>
+</tr>
+<tr>
+  <td><code>Щит 2-PI-102</code></td>
+  <td>Щит 2-PI-102</td>
+  <td>Щит 2-PI-103</td>
+  <td>0,000–1,600 МПа</td>
+  <td>не заданы</td>
+  <td>Камера CV (живой поток)</td>
+</tr>
+<tr>
+  <td><code>Щит 2-PI-105</code></td>
+  <td>Щит 2-PI-105</td>
+  <td>Щит 2-PI-103</td>
+  <td>0,000–2,500 МПа</td>
+  <td>не заданы</td>
+  <td>Камера CV (живой поток)</td>
+</tr>
+<tr>
+  <td><code>Щит 2-PI-106</code></td>
+  <td>Щит 2-PI-106</td>
+  <td>Щит 2-PI-103</td>
+  <td>0,0–250,0 кПа</td>
+  <td>не заданы</td>
+  <td>Камера CV (живой поток)</td>
+</tr>
+</tbody>
+</table></div>
+<h2>2. Сводный протокол инструментального видеомониторинга за период</h2>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+  <th>Код</th>
+  <th style="text-align:right">Текущее знач.</th>
+  <th style="text-align:right">Мин / Макс за период</th>
+  <th style="text-align:right">Пик скорости</th>
+  <th style="text-align:right">Дребезг</th>
+  <th style="text-align:right">Перегр., мин</th>
+  <th style="text-align:right">Инцид. за период</th>
+  <th style="text-align:right">Тех. Health / Оптика</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><code>К1-Р01</code></td>
+  <td style="text-align:right">НЕТ ДАННЫХ</td>
+  <td style="text-align:right">3,50 / 7,19</td>
+  <td style="text-align:right">dP/dt=0,36 МПа/мин</td>
+  <td style="text-align:right">0,0%</td>
+  <td style="text-align:right">0,00</td>
+  <td style="text-align:right">0 (12ч: 0/24ч: 0)</td>
+  <td style="text-align:right"><strong>100,0%</strong> / 0%</td>
+</tr>
+<tr>
+  <td><code>К1-Т01</code></td>
+  <td style="text-align:right">570,6 °C</td>
+  <td style="text-align:right">568,8 / 570,2</td>
+  <td style="text-align:right">dT/dt=19,54 °C/мин</td>
+  <td style="text-align:right">0,0%</td>
+  <td style="text-align:right">0,08</td>
+  <td style="text-align:right">1 (12ч: 1/24ч: 1)</td>
+  <td style="text-align:right"><strong>58,9%</strong> / 100%</td>
+</tr>
+<tr>
+  <td><code>К1-У01</code></td>
+  <td style="text-align:right">−7 мм</td>
+  <td style="text-align:right">−11 / −9</td>
+  <td style="text-align:right">dH/dt=40,59 мм/мин</td>
+  <td style="text-align:right">0,0%</td>
+  <td style="text-align:right">0,00</td>
+  <td style="text-align:right">0 (12ч: 0/24ч: 0)</td>
+  <td style="text-align:right"><strong>88,3%</strong> / 95%</td>
+</tr>
+<tr>
+  <td><code>К1-ТН1</code></td>
+  <td style="text-align:right">−50 Па</td>
+  <td style="text-align:right">−46 / −43</td>
+  <td style="text-align:right">dP/dt=77,28 Па/мин</td>
+  <td style="text-align:right">0,1%</td>
+  <td style="text-align:right">0,00</td>
+  <td style="text-align:right">0 (12ч: 0/24ч: 0)</td>
+  <td style="text-align:right"><strong>85,2%</strong> / 95%</td>
+</tr>
+<tr>
+  <td><code>К2-Р01</code></td>
+  <td style="text-align:right">13,59 МПа</td>
+  <td style="text-align:right">13,55 / 13,58</td>
+  <td style="text-align:right">dP/dt=0,40 МПа/мин</td>
+  <td style="text-align:right">0,0%</td>
+  <td style="text-align:right">0,00</td>
+  <td style="text-align:right">0 (12ч: 0/24ч: 0)</td>
+  <td style="text-align:right"><strong>97,2%</strong> / 95%</td>
+</tr>
+<tr>
+  <td><code>К2-F01</code></td>
+  <td style="text-align:right">266 т/ч</td>
+  <td style="text-align:right">268 / 270</td>
+  <td style="text-align:right">dQ/dt=35,97 т/ч/мин</td>
+  <td style="text-align:right">0,0%</td>
+  <td style="text-align:right">0,00</td>
+  <td style="text-align:right">0 (12ч: 0/24ч: 0)</td>
+  <td style="text-align:right"><strong>89,7%</strong> / 95%</td>
+</tr>
+<tr>
+  <td><code>ТА1-Р01</code></td>
+  <td style="text-align:right">12,81 МПа</td>
+  <td style="text-align:right">12,80 / 12,80</td>
+  <td style="text-align:right">dP/dt=0,08 МПа/мин</td>
+  <td style="text-align:right">0,0%</td>
+  <td style="text-align:right">0,00</td>
+  <td style="text-align:right">0 (12ч: 0/24ч: 0)</td>
+  <td style="text-align:right"><strong>99,4%</strong> / 95%</td>
+</tr>
+<tr>
+  <td><code>ТА1-Т01</code></td>
+  <td style="text-align:right">535,2 °C</td>
+  <td style="text-align:right">533,7 / 534,4</td>
+  <td style="text-align:right">dT/dt=12,75 °C/мин</td>
+  <td style="text-align:right">0,0%</td>
+  <td style="text-align:right">0,00</td>
+  <td style="text-align:right">0 (12ч: 0/24ч: 0)</td>
+  <td style="text-align:right"><strong>97,6%</strong> / 95%</td>
+</tr>
+<tr>
+  <td><code>ТА1-Р02</code></td>
+  <td style="text-align:right">−92,4 кПа</td>
+  <td style="text-align:right">−92,4 / −92,2</td>
+  <td style="text-align:right">dP/dt=1,44 кПа/мин</td>
+  <td style="text-align:right">0,0%</td>
+  <td style="text-align:right">0,00</td>
+  <td style="text-align:right">0 (12ч: 0/24ч: 0)</td>
+  <td style="text-align:right"><strong>98,4%</strong> / 95%</td>
+</tr>
+<tr>
+  <td><code>ТА1-Р03</code></td>
+  <td style="text-align:right">0,125 МПа</td>
+  <td style="text-align:right">0,123 / 0,124</td>
+  <td style="text-align:right">dP/dt=1,51 МПа/мин</td>
+  <td style="text-align:right">8,1%</td>
+  <td style="text-align:right">0,00</td>
+  <td style="text-align:right">0 (12ч: 0/24ч: 0)</td>
+  <td style="text-align:right"><strong>59,3%</strong> / 95%</td>
+</tr>
+<tr>
+  <td><code>ТА2-Р01</code></td>
+  <td style="text-align:right">12,95 МПа</td>
+  <td style="text-align:right">12,95 / 12,96</td>
+  <td style="text-align:right">dP/dt=0,19 МПа/мин</td>
+  <td style="text-align:right">0,0%</td>
+  <td style="text-align:right">0,00</td>
+  <td style="text-align:right">0 (12ч: 0/24ч: 0)</td>
+  <td style="text-align:right"><strong>98,6%</strong> / 95%</td>
+</tr>
+<tr>
+  <td><code>ТА2-Т02</code></td>
+  <td style="text-align:right">91,8 °C</td>
+  <td style="text-align:right">91,0 / 91,8</td>
+  <td style="text-align:right">dT/dt=217,83 °C/мин</td>
+  <td style="text-align:right">5,9%</td>
+  <td style="text-align:right">0,08</td>
+  <td style="text-align:right">1 (12ч: 1/24ч: 1)</td>
+  <td style="text-align:right"><strong>40,1%</strong> / 100%</td>
+</tr>
+<tr>
+  <td><code>ПЭН1-Р1</code></td>
+  <td style="text-align:right">18,39 МПа</td>
+  <td style="text-align:right">18,41 / 18,44</td>
+  <td style="text-align:right">dP/dt=0,40 МПа/мин</td>
+  <td style="text-align:right">0,0%</td>
+  <td style="text-align:right">0,00</td>
+  <td style="text-align:right">0 (12ч: 0/24ч: 0)</td>
+  <td style="text-align:right"><strong>98,2%</strong> / 95%</td>
+</tr>
+<tr>
+  <td><code>ПЭН2-Р1</code></td>
+  <td style="text-align:right">18,38 МПа</td>
+  <td style="text-align:right">18,35 / 18,41</td>
+  <td style="text-align:right">dP/dt=0,79 МПа/мин</td>
+  <td style="text-align:right">0,0%</td>
+  <td style="text-align:right">0,00</td>
+  <td style="text-align:right">0 (12ч: 0/24ч: 0)</td>
+  <td style="text-align:right"><strong>96,4%</strong> / 95%</td>
+</tr>
+<tr>
+  <td><code>К1-F01</code></td>
+  <td style="text-align:right">272 т/ч</td>
+  <td style="text-align:right">274 / 278</td>
+  <td style="text-align:right">dQ/dt=47,96 т/ч/мин</td>
+  <td style="text-align:right">0,1%</td>
+  <td style="text-align:right">0,00</td>
+  <td style="text-align:right">0 (12ч: 0/24ч: 0)</td>
+  <td style="text-align:right"><strong>86,2%</strong> / 95%</td>
+</tr>
+<tr>
+  <td><code>Д6-Р01</code></td>
+  <td style="text-align:right">0,591 МПа</td>
+  <td style="text-align:right">0,588 / 0,591</td>
+  <td style="text-align:right">dP/dt=0,03 МПа/мин</td>
+  <td style="text-align:right">0,0%</td>
+  <td style="text-align:right">0,00</td>
+  <td style="text-align:right">0 (12ч: 0/24ч: 0)</td>
+  <td style="text-align:right"><strong>96,1%</strong> / 95%</td>
+</tr>
+<tr>
+  <td><code>Д6-У01</code></td>
+  <td style="text-align:right">85,7 %</td>
+  <td style="text-align:right">85,1 / 85,5</td>
+  <td style="text-align:right">dH/dt=4,25 %/мин</td>
+  <td style="text-align:right">0,0%</td>
+  <td style="text-align:right">0,08</td>
+  <td style="text-align:right">1 (12ч: 1/24ч: 1)</td>
+  <td style="text-align:right"><strong>73,8%</strong> / 95%</td>
+</tr>
+<tr>
+  <td><code>ПВД-Т01</code></td>
+  <td style="text-align:right">219,0 °C</td>
+  <td style="text-align:right">219,0 / 219,3</td>
+  <td style="text-align:right">dT/dt=4,64 °C/мин</td>
+  <td style="text-align:right">0,0%</td>
+  <td style="text-align:right">0,00</td>
+  <td style="text-align:right">0 (12ч: 0/24ч: 0)</td>
+  <td style="text-align:right"><strong>98,2%</strong> / 95%</td>
+</tr>
+<tr>
+  <td><code>СН1-Р01</code></td>
+  <td style="text-align:right">1,112 МПа</td>
+  <td style="text-align:right">1,116 / 1,124</td>
+  <td style="text-align:right">dP/dt=0,10 МПа/мин</td>
+  <td style="text-align:right">0,0%</td>
+  <td style="text-align:right">0,00</td>
+  <td style="text-align:right">0 (12ч: 0/24ч: 0)</td>
+  <td style="text-align:right"><strong>92,7%</strong> / 95%</td>
+</tr>
+<tr>
+  <td><code>СН1-Р02</code></td>
+  <td style="text-align:right">0,383 МПа</td>
+  <td style="text-align:right">0,375 / 0,378</td>
+  <td style="text-align:right">dP/dt=0,08 МПа/мин</td>
+  <td style="text-align:right">0,0%</td>
+  <td style="text-align:right">0,00</td>
+  <td style="text-align:right">0 (12ч: 0/24ч: 0)</td>
+  <td style="text-align:right"><strong>91,1%</strong> / 95%</td>
+</tr>
+<tr>
+  <td><code>СН1-Т01</code></td>
+  <td style="text-align:right">125,5 °C</td>
+  <td style="text-align:right">126,2 / 126,7</td>
+  <td style="text-align:right">dT/dt=12,18 °C/мин</td>
+  <td style="text-align:right">0,0%</td>
+  <td style="text-align:right">0,08</td>
+  <td style="text-align:right">1 (12ч: 1/24ч: 1)</td>
+  <td style="text-align:right"><strong>69,3%</strong> / 95%</td>
+</tr>
+<tr>
+  <td><code>СН1-Т02</code></td>
+  <td style="text-align:right">56,6 °C</td>
+  <td style="text-align:right">56,4 / 56,5</td>
+  <td style="text-align:right">dT/dt=1,93 °C/мин</td>
+  <td style="text-align:right">0,0%</td>
+  <td style="text-align:right">0,00</td>
+  <td style="text-align:right">0 (12ч: 0/24ч: 0)</td>
+  <td style="text-align:right"><strong>97,8%</strong> / 95%</td>
+</tr>
+<tr>
+  <td><code>СН1-F01</code></td>
+  <td style="text-align:right">2474 м³/ч</td>
+  <td style="text-align:right">2443 / 2460</td>
+  <td style="text-align:right">dQ/dt=236,79 м³/ч/мин</td>
+  <td style="text-align:right">0,0%</td>
+  <td style="text-align:right">0,00</td>
+  <td style="text-align:right">0 (12ч: 0/24ч: 0)</td>
+  <td style="text-align:right"><strong>93,2%</strong> / 95%</td>
+</tr>
+<tr>
+  <td><code>ПСГ-Р01</code></td>
+  <td style="text-align:right">0,246 МПа</td>
+  <td style="text-align:right">0,241 / 0,243</td>
+  <td style="text-align:right">dP/dt=0,05 МПа/мин</td>
+  <td style="text-align:right">0,0%</td>
+  <td style="text-align:right">0,00</td>
+  <td style="text-align:right">0 (12ч: 0/24ч: 0)</td>
+  <td style="text-align:right"><strong>94,7%</strong> / 95%</td>
+</tr>
+<tr>
+  <td><code>ГРП-Р01</code></td>
+  <td style="text-align:right">0,406 МПа</td>
+  <td style="text-align:right">0,408 / 0,413</td>
+  <td style="text-align:right">dP/dt=0,07 МПа/мин</td>
+  <td style="text-align:right">0,1%</td>
+  <td style="text-align:right">0,00</td>
+  <td style="text-align:right">0 (12ч: 0/24ч: 0)</td>
+  <td style="text-align:right"><strong>92,1%</strong> / 95%</td>
+</tr>
+<tr>
+  <td><code>ГРП-F01</code></td>
+  <td style="text-align:right">18562 м³/ч</td>
+  <td style="text-align:right">18455 / 18547</td>
+  <td style="text-align:right">dQ/dt=1183,87 м³/ч/мин</td>
+  <td style="text-align:right">0,0%</td>
+  <td style="text-align:right">0,00</td>
+  <td style="text-align:right">0 (12ч: 0/24ч: 0)</td>
+  <td style="text-align:right"><strong>95,5%</strong> / 95%</td>
+</tr>
+<tr>
+  <td><code>МН-Р01</code></td>
+  <td style="text-align:right">2,65 МПа</td>
+  <td style="text-align:right">2,63 / 2,64</td>
+  <td style="text-align:right">dP/dt=0,17 МПа/мин</td>
+  <td style="text-align:right">0,0%</td>
+  <td style="text-align:right">0,00</td>
+  <td style="text-align:right">0 (12ч: 0/24ч: 0)</td>
+  <td style="text-align:right"><strong>95,1%</strong> / 95%</td>
+</tr>
+<tr>
+  <td><code>МН-Т01</code></td>
+  <td style="text-align:right">117,1 °C</td>
+  <td style="text-align:right">116,5 / 116,9</td>
+  <td style="text-align:right">dT/dt=4,25 °C/мин</td>
+  <td style="text-align:right">0,0%</td>
+  <td style="text-align:right">0,00</td>
+  <td style="text-align:right">0 (12ч: 0/24ч: 0)</td>
+  <td style="text-align:right"><strong>96,9%</strong> / 95%</td>
+</tr>
+<tr>
+  <td><code>ДВ1-Р01</code></td>
+  <td style="text-align:right">3,45 кПа</td>
+  <td style="text-align:right">3,38 / 3,42</td>
+  <td style="text-align:right">dP/dt=0,72 кПа/мин</td>
+  <td style="text-align:right">0,1%</td>
+  <td style="text-align:right">0,00</td>
+  <td style="text-align:right">0 (12ч: 0/24ч: 0)</td>
+  <td style="text-align:right"><strong>86,2%</strong> / 95%</td>
+</tr>
+<tr>
+  <td><code>ДС1-ТН1</code></td>
+  <td style="text-align:right">НЕТ ДАННЫХ</td>
+  <td style="text-align:right">текущ. НЕТ ДАННЫХ</td>
+  <td style="text-align:right">dP/dt=0,09 кПа/мин</td>
+  <td style="text-align:right">0,7%</td>
+  <td style="text-align:right">0,00</td>
+  <td style="text-align:right">0 (12ч: 0/24ч: 0)</td>
+  <td style="text-align:right"><strong>97,3%</strong> / 0%</td>
+</tr>
+<tr>
+  <td><code>ТГ1-РВт</code></td>
+  <td style="text-align:right">108,7 МВт</td>
+  <td style="text-align:right">107,9 / 108,9</td>
+  <td style="text-align:right">dW/dt=13,60 МВт/мин</td>
+  <td style="text-align:right">0,1%</td>
+  <td style="text-align:right">0,08</td>
+  <td style="text-align:right">1 (12ч: 1/24ч: 1)</td>
+  <td style="text-align:right"><strong>65,6%</strong> / 95%</td>
+</tr>
+<tr>
+  <td><code>ТГ1-U01</code></td>
+  <td style="text-align:right">10,54 кВ</td>
+  <td style="text-align:right">10,54 / 10,54</td>
+  <td style="text-align:right">dW/dt=0,09 кВ/мин</td>
+  <td style="text-align:right">0,0%</td>
+  <td style="text-align:right">0,00</td>
+  <td style="text-align:right">0 (12ч: 0/24ч: 0)</td>
+  <td style="text-align:right"><strong>99,3%</strong> / 95%</td>
+</tr>
+<tr>
+  <td><code>ТГ1-I01</code></td>
+  <td style="text-align:right">617 А</td>
+  <td style="text-align:right">616 / 617</td>
+  <td style="text-align:right">dW/dt=11,33 А/мин</td>
+  <td style="text-align:right">0,0%</td>
+  <td style="text-align:right">0,00</td>
+  <td style="text-align:right">0 (12ч: 0/24ч: 0)</td>
+  <td style="text-align:right"><strong>98,7%</strong> / 95%</td>
+</tr>
+<tr>
+  <td><code>ТГ2-РВт</code></td>
+  <td style="text-align:right">82,0 МВт</td>
+  <td style="text-align:right">82,1 / 82,3</td>
+  <td style="text-align:right">dW/dt=2,27 МВт/мин</td>
+  <td style="text-align:right">0,0%</td>
+  <td style="text-align:right">0,00</td>
+  <td style="text-align:right">0 (12ч: 0/24ч: 0)</td>
+  <td style="text-align:right"><strong>97,8%</strong> / 95%</td>
+</tr>
+<tr>
+  <td><code>РУ6-U01</code></td>
+  <td style="text-align:right">6,19 кВ</td>
+  <td style="text-align:right">6,19 / 6,19</td>
+  <td style="text-align:right">dW/dt=0,00 кВ/мин</td>
+  <td style="text-align:right">0,0%</td>
+  <td style="text-align:right">0,00</td>
+  <td style="text-align:right">0 (12ч: 0/24ч: 0)</td>
+  <td style="text-align:right"><strong>100,0%</strong> / 95%</td>
+</tr>
+<tr>
+  <td><code>КМП-Р01</code></td>
+  <td style="text-align:right">0,682 МПа</td>
+  <td style="text-align:right">0,680 / 0,681</td>
+  <td style="text-align:right">dP/dt=0,04 МПа/мин</td>
+  <td style="text-align:right">0,0%</td>
+  <td style="text-align:right">0,00</td>
+  <td style="text-align:right">0 (12ч: 0/24ч: 0)</td>
+  <td style="text-align:right"><strong>96,0%</strong> / 95%</td>
+</tr>
+<tr>
+  <td><code>Щит 1-PI-107</code></td>
+  <td style="text-align:right">143 °C</td>
+  <td style="text-align:right">5 / 143</td>
+  <td style="text-align:right">dT/dt=3844,26 °C/мин</td>
+  <td style="text-align:right">10,1%</td>
+  <td style="text-align:right">0,00</td>
+  <td style="text-align:right">0 (12ч: 0/24ч: 0)</td>
+  <td style="text-align:right"><strong>59,3%</strong> / 93%</td>
+</tr>
+<tr>
+  <td><code>Щит 1-PI-101</code></td>
+  <td style="text-align:right">9,14 МПа</td>
+  <td style="text-align:right">9,12 / 9,17</td>
+  <td style="text-align:right">dP/dt=2,65 МПа/мин</td>
+  <td style="text-align:right">0,2%</td>
+  <td style="text-align:right">0,00</td>
+  <td style="text-align:right">0 (12ч: 0/24ч: 0)</td>
+  <td style="text-align:right"><strong>88,2%</strong> / 94%</td>
+</tr>
+<tr>
+  <td><code>Щит 1-PI-103</code></td>
+  <td style="text-align:right">43,8 кПа</td>
+  <td style="text-align:right">43,8 / 44,1</td>
+  <td style="text-align:right">dP/dt=16,91 кПа/мин</td>
+  <td style="text-align:right">0,1%</td>
+  <td style="text-align:right">0,00</td>
+  <td style="text-align:right">0 (12ч: 0/24ч: 0)</td>
+  <td style="text-align:right"><strong>90,8%</strong> / 94%</td>
+</tr>
+<tr>
+  <td><code>Щит 1-PI-102</code></td>
+  <td style="text-align:right">1,146 МПа</td>
+  <td style="text-align:right">1,146 / 1,154</td>
+  <td style="text-align:right">dP/dt=0,22 МПа/мин</td>
+  <td style="text-align:right">0,1%</td>
+  <td style="text-align:right">0,00</td>
+  <td style="text-align:right">0 (12ч: 0/24ч: 0)</td>
+  <td style="text-align:right"><strong>86,1%</strong> / 93%</td>
+</tr>
+<tr>
+  <td><code>Щит 1-PI-105</code></td>
+  <td style="text-align:right">1,708 МПа</td>
+  <td style="text-align:right">1,696 / 1,708</td>
+  <td style="text-align:right">dP/dt=0,51 МПа/мин</td>
+  <td style="text-align:right">0,2%</td>
+  <td style="text-align:right">0,00</td>
+  <td style="text-align:right">0 (12ч: 0/24ч: 0)</td>
+  <td style="text-align:right"><strong>82,0%</strong> / 93%</td>
+</tr>
+<tr>
+  <td><code>Щит 1-PI-106</code></td>
+  <td style="text-align:right">137,8 кПа</td>
+  <td style="text-align:right">133,0 / 137,8</td>
+  <td style="text-align:right">dP/dt=69,06 кПа/мин</td>
+  <td style="text-align:right">0,1%</td>
+  <td style="text-align:right">0,00</td>
+  <td style="text-align:right">0 (12ч: 0/24ч: 0)</td>
+  <td style="text-align:right"><strong>82,0%</strong> / 92%</td>
+</tr>
+<tr>
+  <td><code>Щит 1-PI-108</code></td>
+  <td style="text-align:right">4,63 МПа</td>
+  <td style="text-align:right">4,63 / 4,69</td>
+  <td style="text-align:right">dP/dt=1,20 МПа/мин</td>
+  <td style="text-align:right">0,1%</td>
+  <td style="text-align:right">0,00</td>
+  <td style="text-align:right">0 (12ч: 0/24ч: 0)</td>
+  <td style="text-align:right"><strong>82,0%</strong> / 93%</td>
+</tr>
+<tr>
+  <td><code>Щит 1-PI-104</code></td>
+  <td style="text-align:right">34,7 °C</td>
+  <td style="text-align:right">34,7 / 36,5</td>
+  <td style="text-align:right">dT/dt=43,60 °C/мин</td>
+  <td style="text-align:right">0,3%</td>
+  <td style="text-align:right">0,00</td>
+  <td style="text-align:right">0 (12ч: 0/24ч: 0)</td>
+  <td style="text-align:right"><strong>82,0%</strong> / 94%</td>
+</tr>
+<tr>
+  <td><code>Щит 2-PI-103</code></td>
+  <td style="text-align:right">24,3 кПа</td>
+  <td style="text-align:right">2,1 / 23,5</td>
+  <td style="text-align:right">dP/dt=710,40 кПа/мин</td>
+  <td style="text-align:right">13,9%</td>
+  <td style="text-align:right">0,00</td>
+  <td style="text-align:right">0 (12ч: 0/24ч: 0)</td>
+  <td style="text-align:right"><strong>59,3%</strong> / 95%</td>
+</tr>
+<tr>
+  <td><code>Щит 2-PI-101</code></td>
+  <td style="text-align:right">2,84 МПа</td>
+  <td style="text-align:right">2,79 / 2,87</td>
+  <td style="text-align:right">dP/dt=3,14 МПа/мин</td>
+  <td style="text-align:right">0,0%</td>
+  <td style="text-align:right">0,00</td>
+  <td style="text-align:right">0 (12ч: 0/24ч: 0)</td>
+  <td style="text-align:right"><strong>82,0%</strong> / 94%</td>
+</tr>
+<tr>
+  <td><code>Щит 2-PI-104</code></td>
+  <td style="text-align:right">43,4 °C</td>
+  <td style="text-align:right">43,7 / 44,5</td>
+  <td style="text-align:right">dT/dt=32,89 °C/мин</td>
+  <td style="text-align:right">0,0%</td>
+  <td style="text-align:right">0,00</td>
+  <td style="text-align:right">0 (12ч: 0/24ч: 0)</td>
+  <td style="text-align:right"><strong>82,0%</strong> / 93%</td>
+</tr>
+<tr>
+  <td><code>Щит 2-PI-107</code></td>
+  <td style="text-align:right">222 °C</td>
+  <td style="text-align:right">224 / 225</td>
+  <td style="text-align:right">dT/dt=44,65 °C/мин</td>
+  <td style="text-align:right">0,0%</td>
+  <td style="text-align:right">0,00</td>
+  <td style="text-align:right">0 (12ч: 0/24ч: 0)</td>
+  <td style="text-align:right"><strong>83,6%</strong> / 93%</td>
+</tr>
+<tr>
+  <td><code>Щит 2-PI-108</code></td>
+  <td style="text-align:right">2,48 МПа</td>
+  <td style="text-align:right">2,49 / 2,49</td>
+  <td style="text-align:right">dP/dt=0,18 МПа/мин</td>
+  <td style="text-align:right">0,0%</td>
+  <td style="text-align:right">0,00</td>
+  <td style="text-align:right">0 (12ч: 0/24ч: 0)</td>
+  <td style="text-align:right"><strong>96,7%</strong> / 92%</td>
+</tr>
+<tr>
+  <td><code>Щит 2-PI-102</code></td>
+  <td style="text-align:right">0,813 МПа</td>
+  <td style="text-align:right">0,798 / 0,801</td>
+  <td style="text-align:right">dP/dt=0,15 МПа/мин</td>
+  <td style="text-align:right">0,0%</td>
+  <td style="text-align:right">0,00</td>
+  <td style="text-align:right">0 (12ч: 0/24ч: 0)</td>
+  <td style="text-align:right"><strong>89,6%</strong> / 93%</td>
+</tr>
+<tr>
+  <td><code>Щит 2-PI-105</code></td>
+  <td style="text-align:right">1,060 МПа</td>
+  <td style="text-align:right">1,046 / 1,054</td>
+  <td style="text-align:right">dP/dt=0,36 МПа/мин</td>
+  <td style="text-align:right">0,0%</td>
+  <td style="text-align:right">0,00</td>
+  <td style="text-align:right">0 (12ч: 0/24ч: 0)</td>
+  <td style="text-align:right"><strong>84,0%</strong> / 93%</td>
+</tr>
+<tr>
+  <td><code>Щит 2-PI-106</code></td>
+  <td style="text-align:right">92,6 кПа</td>
+  <td style="text-align:right">91,9 / 92,4</td>
+  <td style="text-align:right">dP/dt=16,95 кПа/мин</td>
+  <td style="text-align:right">0,0%</td>
+  <td style="text-align:right">0,00</td>
+  <td style="text-align:right">0 (12ч: 0/24ч: 0)</td>
+  <td style="text-align:right"><strong>92,5%</strong> / 92%</td>
+</tr>
+</tbody>
+</table></div>
+<h2>3. Дефектная ведомость и диагностика причин</h2>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+  <th>Код</th>
+  <th>Узел</th>
+  <th style="text-align:right">Тех. Health</th>
+  <th style="text-align:right">Оптика</th>
+  <th>Класс первопричины</th>
+  <th>Зафиксированное отклонение и гипотеза</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><code>ТА2-Т02</code></td>
+  <td>Турбоагрегаты</td>
+  <td style="text-align:right"><strong>40,1%</strong></td>
+  <td style="text-align:right">100%</td>
+  <td>Технологическое отклонение / перегрузка процесса</td>
+  <td>ТА2-Т02: зафиксирован ускоренный рост температуры (показание=91.82 °C, уровень=ALERT, пик dT/dt=217.83 °C/мин, перегрузка=0.1 мин, срабатываний (12ч)=1). Гипотеза (высокая уверенность по тренду): возможен риск перегрева узла; рекомендуется проверка режима охлаждения и оценка включения позиции в проект ТЗ на цифровой датчик.</td>
+</tr>
+<tr>
+  <td><code>К1-Т01</code></td>
+  <td>Котлоагрегаты</td>
+  <td style="text-align:right"><strong>58,9%</strong></td>
+  <td style="text-align:right">100%</td>
+  <td>Технологическое отклонение / перегрузка процесса</td>
+  <td>К1-Т01: зафиксировано превышение аварийной уставки (показание=570.62 °C, уровень=ALERT, пик dT/dt=19.54 °C/мин, перегрузка=0.1 мин, срабатываний (12ч)=1). Рекомендуется проверка технологического режима дежурным персоналом и включение позиции в проект дефектной ведомости для экспертной оценки модернизации КИПиА.</td>
+</tr>
+<tr>
+  <td><code>ТА1-Р03</code></td>
+  <td>Турбоагрегаты</td>
+  <td style="text-align:right"><strong>59,3%</strong></td>
+  <td style="text-align:right">95%</td>
+  <td>Технологическое отклонение / перегрузка процесса</td>
+  <td>ТА1-Р03: выявлен резкий скачок давления (показание=0.12 МПа, уровень=NORMAL, пик dP/dt=1.51 МПа/мин, перегрузка=0.0 мин, срабатываний (12ч)=0). Гипотеза (высокая уверенность по dP/dt): возможны гидроудар или резкая перекладка арматуры; рекомендуется проверка арматуры и оценка установки цифрового преобразователя с демпфированием.</td>
+</tr>
+<tr>
+  <td><code>Щит 1-PI-107</code></td>
+  <td>Дополнительные камеры</td>
+  <td style="text-align:right"><strong>59,3%</strong></td>
+  <td style="text-align:right">93%</td>
+  <td>Технологическое отклонение / перегрузка процесса</td>
+  <td>Щит 1-PI-107: зафиксирован ускоренный рост температуры (показание=143.43 °C, уровень=NORMAL, пик dT/dt=3844.26 °C/мин, перегрузка=0.0 мин, срабатываний (12ч)=0). Гипотеза (высокая уверенность по тренду): возможен риск перегрева узла; рекомендуется проверка режима охлаждения и оценка включения позиции в проект ТЗ на цифровой датчик.</td>
+</tr>
+<tr>
+  <td><code>Щит 2-PI-103</code></td>
+  <td>Дополнительные камеры</td>
+  <td style="text-align:right"><strong>59,3%</strong></td>
+  <td style="text-align:right">95%</td>
+  <td>Технологическое отклонение / перегрузка процесса</td>
+  <td>Щит 2-PI-103: выявлен резкий скачок давления (показание=24.26 кПа, уровень=NORMAL, пик dP/dt=710.41 кПа/мин, перегрузка=0.0 мин, срабатываний (12ч)=0). Гипотеза (высокая уверенность по dP/dt): возможны гидроудар или резкая перекладка арматуры; рекомендуется проверка арматуры и оценка установки цифрового преобразователя с демпфированием.</td>
+</tr>
+<tr>
+  <td><code>ТГ1-РВт</code></td>
+  <td>ГРУ и генераторы</td>
+  <td style="text-align:right"><strong>65,6%</strong></td>
+  <td style="text-align:right">95%</td>
+  <td>Технологическое отклонение / перегрузка процесса</td>
+  <td>ТГ1-РВт: работа в зоне предупреждения (показание=108.71 МВт, уровень=WARNING, пик dW/dt=13.59 МВт/мин, перегрузка=0.1 мин, срабатываний (12ч)=1). Гипотеза (средняя уверенность): отклонение технологического режима; рекомендуется контроль динамики и проверка уставок.</td>
+</tr>
+<tr>
+  <td><code>СН1-Т01</code></td>
+  <td>Теплосеть и насосная</td>
+  <td style="text-align:right"><strong>69,3%</strong></td>
+  <td style="text-align:right">95%</td>
+  <td>Технологическое отклонение / перегрузка процесса</td>
+  <td>СН1-Т01: работа в зоне предупреждения (показание=125.46 °C, уровень=WARNING, пик dT/dt=12.18 °C/мин, перегрузка=0.1 мин, срабатываний (12ч)=1). Гипотеза (средняя уверенность): отклонение технологического режима; рекомендуется контроль динамики и проверка уставок.</td>
+</tr>
+<tr>
+  <td><code>Д6-У01</code></td>
+  <td>Питательный узел</td>
+  <td style="text-align:right"><strong>73,8%</strong></td>
+  <td style="text-align:right">95%</td>
+  <td>Технологическое отклонение / перегрузка процесса</td>
+  <td>Д6-У01: работа в зоне предупреждения (показание=85.72 %, уровень=WARNING, пик dH/dt=4.25 %/мин, перегрузка=0.1 мин, срабатываний (12ч)=1). Гипотеза (средняя уверенность): отклонение технологического режима; рекомендуется контроль динамики и проверка уставок.</td>
+</tr>
+<tr>
+  <td><code>Щит 1-PI-105</code></td>
+  <td>Щит 1-PI-107</td>
+  <td style="text-align:right"><strong>82,0%</strong></td>
+  <td style="text-align:right">93%</td>
+  <td>Штатное состояние</td>
+  <td>Щит 1-PI-105: показания (1.71 МПа) и видеоканал стабильны, отклонений не выявлено.</td>
+</tr>
+<tr>
+  <td><code>Щит 1-PI-106</code></td>
+  <td>Щит 1-PI-107</td>
+  <td style="text-align:right"><strong>82,0%</strong></td>
+  <td style="text-align:right">92%</td>
+  <td>Штатное состояние</td>
+  <td>Щит 1-PI-106: показания (137.82 кПа) и видеоканал стабильны, отклонений не выявлено.</td>
+</tr>
+<tr>
+  <td><code>Щит 1-PI-108</code></td>
+  <td>Щит 1-PI-107</td>
+  <td style="text-align:right"><strong>82,0%</strong></td>
+  <td style="text-align:right">93%</td>
+  <td>Штатное состояние</td>
+  <td>Щит 1-PI-108: показания (4.63 МПа) и видеоканал стабильны, отклонений не выявлено.</td>
+</tr>
+<tr>
+  <td><code>Щит 1-PI-104</code></td>
+  <td>Щит 1-PI-107</td>
+  <td style="text-align:right"><strong>82,0%</strong></td>
+  <td style="text-align:right">94%</td>
+  <td>Штатное состояние</td>
+  <td>Щит 1-PI-104: показания (34.66 °C) и видеоканал стабильны, отклонений не выявлено.</td>
+</tr>
+<tr>
+  <td><code>Щит 2-PI-101</code></td>
+  <td>Щит 2-PI-103</td>
+  <td style="text-align:right"><strong>82,0%</strong></td>
+  <td style="text-align:right">94%</td>
+  <td>Штатное состояние</td>
+  <td>Щит 2-PI-101: показания (2.84 МПа) и видеоканал стабильны, отклонений не выявлено.</td>
+</tr>
+<tr>
+  <td><code>Щит 2-PI-104</code></td>
+  <td>Щит 2-PI-103</td>
+  <td style="text-align:right"><strong>82,0%</strong></td>
+  <td style="text-align:right">93%</td>
+  <td>Штатное состояние</td>
+  <td>Щит 2-PI-104: показания (43.39 °C) и видеоканал стабильны, отклонений не выявлено.</td>
+</tr>
+<tr>
+  <td><code>Щит 2-PI-107</code></td>
+  <td>Щит 2-PI-103</td>
+  <td style="text-align:right"><strong>83,6%</strong></td>
+  <td style="text-align:right">93%</td>
+  <td>Штатное состояние</td>
+  <td>Щит 2-PI-107: показания (221.93 °C) и видеоканал стабильны, отклонений не выявлено.</td>
+</tr>
+<tr>
+  <td><code>Щит 2-PI-105</code></td>
+  <td>Щит 2-PI-103</td>
+  <td style="text-align:right"><strong>84,0%</strong></td>
+  <td style="text-align:right">93%</td>
+  <td>Штатное состояние</td>
+  <td>Щит 2-PI-105: показания (1.06 МПа) и видеоканал стабильны, отклонений не выявлено.</td>
+</tr>
+<tr>
+  <td><code>ДС1-ТН1</code></td>
+  <td>Топливо и тяга</td>
+  <td style="text-align:right"><strong>97,3%</strong></td>
+  <td style="text-align:right">0%</td>
+  <td>Ухудшение условий видеоконтроля / канала связи</td>
+  <td>ДС1-ТН1: проблема контура видеоконтроля/связи (optical_health=0%, communication_health=0%, причины: Потеря канала опроса датчика (стенд)) — не свидетельствует об износе технологического оборудования. Рекомендуется обслуживание камеры (очистка оптики, освещение) и диагностика канала передачи данных.</td>
+</tr>
+<tr>
+  <td><code>К1-Р01</code></td>
+  <td>Котлоагрегаты</td>
+  <td style="text-align:right"><strong>100,0%</strong></td>
+  <td style="text-align:right">0%</td>
+  <td>Ухудшение условий видеоконтроля / канала связи</td>
+  <td>К1-Р01: проблема контура видеоконтроля/связи (optical_health=0%, communication_health=0%, причины: Нет достоверного кадра с камеры) — не свидетельствует об износе технологического оборудования. Рекомендуется обслуживание камеры (очистка оптики, освещение) и диагностика канала передачи данных.</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>Примечание: доказательные кадры (реальные стоп-кадры при наличии или маркированные иллюстрации при отсутствии живого кадра) встроены в файл <code>.docx</code> (раздел 3).</em></p>
+<h2>4. Техническое задание на модернизацию узла КИПиА (проект)</h2>
+<p>Настоящий проект Технического задания определяет ориентировочные технические требования к замене проблемных аналоговых стрелочных КИПиА на промышленные цифровые средства измерений. Окончательный выбор марок и исполнений выполняется по опросным листам технологического процесса и результатам конкурсных процедур.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+  <th>Заменяемый прибор</th>
+  <th>Требуемый класс СИ и ориентировочный аналог</th>
+  <th>Диапазон</th>
+  <th>Выходной сигнал</th>
+  <th>Класс точности</th>
+  <th>Защита IP / Ex</th>
+  <th>Схема интеграции в АСУ ТП</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><code>ТА2-Т02</code> Т-2 баббит упорного подшипн.</td>
+  <td><strong>Цифровой термопреобразователь с унифицированным выходом (Pt100, класс A)</strong> (Пример аналога: Метран-276 / Элемер ТСПУ-0104 (подбор по опросному листу))</td>
+  <td>0.0–120.0 °C</td>
+  <td>4–20 мА + HART / RS-485 Modbus RTU</td>
+  <td>Не хуже ±0,15 °C (класс A по ГОСТ 6651)</td>
+  <td>Не ниже IP65 / IP67; Общепромышленное / 1Ex d IIC T5 (для мазутопроводов и газовых зон)</td>
+  <td>Ввод в контроллер АСУ ТП (AI 4–20 мА / RS-485 Modbus RTU) с контролем обрыва линии</td>
+</tr>
+<tr>
+  <td><code>К1-Т01</code> К-1 темп. перегретого пара</td>
+  <td><strong>Цифровой термопреобразователь с унифицированным выходом (Pt100, класс A)</strong> (Пример аналога: Метран-276 / Элемер ТСПУ-0104 (подбор по опросному листу))</td>
+  <td>0.0–600.0 °C</td>
+  <td>4–20 мА + HART / RS-485 Modbus RTU</td>
+  <td>Не хуже ±0,15 °C (класс A по ГОСТ 6651)</td>
+  <td>Не ниже IP65 / IP67; Общепромышленное / 1Ex d IIC T5 (для мазутопроводов и газовых зон)</td>
+  <td>Ввод в контроллер АСУ ТП (AI 4–20 мА / RS-485 Modbus RTU) с контролем обрыва линии</td>
+</tr>
+<tr>
+  <td><code>ТА1-Р03</code> Т-1 давление масла смазки</td>
+  <td><strong>Цифровой преобразователь избыточного давления</strong> (Пример аналога: Метран-150TG / Элемер АИР-20/М2-Н (подбор по опросному листу))</td>
+  <td>0.0–0.6 МПа</td>
+  <td>4–20 мА + HART (rev. 7)</td>
+  <td>Не хуже ±0,075% (предел осн. погр.)</td>
+  <td>Не ниже IP66 / IP67; Общепромышленное (для взрывоопасных зон — 1Ex d/ia IIC T6)</td>
+  <td>Аналоговый ввод AI 4–20 мА + HART-диагностика в ПТК АСУ ТП (Modbus TCP / OPC UA)</td>
+</tr>
+<tr>
+  <td><code>Щит 1-PI-107</code> Щит 1-PI-107</td>
+  <td><strong>Цифровой термопреобразователь с унифицированным выходом (Pt100, класс A)</strong> (Пример аналога: Метран-276 / Элемер ТСПУ-0104 (подбор по опросному листу))</td>
+  <td>0.0–300.0 °C</td>
+  <td>4–20 мА + HART / RS-485 Modbus RTU</td>
+  <td>Не хуже ±0,15 °C (класс A по ГОСТ 6651)</td>
+  <td>Не ниже IP65 / IP67; Общепромышленное / 1Ex d IIC T5 (для мазутопроводов и газовых зон)</td>
+  <td>Ввод в контроллер АСУ ТП (AI 4–20 мА / RS-485 Modbus RTU) с контролем обрыва линии</td>
+</tr>
+<tr>
+  <td><code>Щит 2-PI-103</code> Щит 2-PI-103</td>
+  <td><strong>Цифровой преобразователь избыточного давления</strong> (Пример аналога: Метран-150TG / Элемер АИР-20/М2-Н (подбор по опросному листу))</td>
+  <td>0.0–100.0 кПа</td>
+  <td>4–20 мА + HART (rev. 7)</td>
+  <td>Не хуже ±0,075% (предел осн. погр.)</td>
+  <td>Не ниже IP66 / IP67; Общепромышленное (для взрывоопасных зон — 1Ex d/ia IIC T6)</td>
+  <td>Аналоговый ввод AI 4–20 мА + HART-диагностика в ПТК АСУ ТП (Modbus TCP / OPC UA)</td>
+</tr>
+<tr>
+  <td><code>ТГ1-РВт</code> ТГ-1 активная мощность</td>
+  <td><strong>Цифровой многофункциональный измерительный преобразователь</strong> (Пример аналога: ЭНИП-2 / СЭТ-4ТМ.03М (подбор по опросному листу))</td>
+  <td>0.0–120.0 МВт</td>
+  <td>RS-485 Modbus RTU + Ethernet МЭК 60870-5-104</td>
+  <td>Не хуже класса 0,2S</td>
+  <td>Не ниже IP54 (щитовое исполнение передней панели); Не требуется (щитовое помещение ГРУ/РУ-6 кВ)</td>
+  <td>Оптоволоконная / RS-485 шина в АСУ ТП ГРУ и АИИС КУЭ станции</td>
+</tr>
+<tr>
+  <td><code>СН1-Т01</code> СН-1 темп. прямой воды</td>
+  <td><strong>Цифровой термопреобразователь с унифицированным выходом (Pt100, класс A)</strong> (Пример аналога: Метран-276 / Элемер ТСПУ-0104 (подбор по опросному листу))</td>
+  <td>0.0–150.0 °C</td>
+  <td>4–20 мА + HART / RS-485 Modbus RTU</td>
+  <td>Не хуже ±0,15 °C (класс A по ГОСТ 6651)</td>
+  <td>Не ниже IP65 / IP67; Общепромышленное / 1Ex d IIC T5 (для мазутопроводов и газовых зон)</td>
+  <td>Ввод в контроллер АСУ ТП (AI 4–20 мА / RS-485 Modbus RTU) с контролем обрыва линии</td>
+</tr>
+<tr>
+  <td><code>Д6-У01</code> Деаэратор №1 уровень в баке</td>
+  <td><strong>Цифровой преобразователь уровня (гидростатический / дифманометр)</strong> (Пример аналога: Метран-150CD / Элемер АИР-30 (подбор по опросному листу))</td>
+  <td>0.0–100.0 %</td>
+  <td>4–20 мА + HART (резервированный канал)</td>
+  <td>Не хуже ±0,1%</td>
+  <td>Не ниже IP67; Общепромышленное (высокотемпературное исполнение по опросному листу)</td>
+  <td>Двухпроводная линия 4–20 мА + HART в контур контроля барабана / деаэратора</td>
+</tr>
+<tr>
+  <td><code>Щит 2-PI-104</code> Щит 2-PI-104</td>
+  <td><strong>Цифровой термопреобразователь с унифицированным выходом (Pt100, класс A)</strong> (Пример аналога: Метран-276 / Элемер ТСПУ-0104 (подбор по опросному листу))</td>
+  <td>0.0–150.0 °C</td>
+  <td>4–20 мА + HART / RS-485 Modbus RTU</td>
+  <td>Не хуже ±0,15 °C (класс A по ГОСТ 6651)</td>
+  <td>Не ниже IP65 / IP67; Общепромышленное / 1Ex d IIC T5 (для мазутопроводов и газовых зон)</td>
+  <td>Ввод в контроллер АСУ ТП (AI 4–20 мА / RS-485 Modbus RTU) с контролем обрыва линии</td>
+</tr>
+</tbody>
+</table></div>
+<h3>Обязательные технические требования к модернизации</h3>
+<ul>
+<li>Средства измерений должны быть внесены в Государственный реестр СИ РФ (ФЗ-102) и поставляться с действующей первичной поверкой.</li>
+<li>Исполнение приборов для топливного, газового и мазутного хозяйства — взрывозащищённое не ниже <code>1Ex ia IIC T6 Ga</code> согласно ТР ТС 012/2011.</li>
+<li>Обеспечить гальваническую развязку измерительных каналов, диагностику обрыва/КЗ токовой петли (NAMUR NE43) и передачу статусов достоверности в АСУ ТП (Modbus TCP / OPC UA / МЭК 60870-5-104).</li>
+<li>Контур видеоаналитики GaugeVision AI сохраняется исключительно как вспомогательный информационный канал на период ПНР.</li>
+</ul>
+<h2>5. Технико-экономическое обоснование (предварительная оценка)</h2>
+<p><em>Статус расчёта: Стендовые ориентировочные расценки (подлежат уточнению по КП). Ставка ПНР: 14%, экономия обходов: 38.0 тыс. ₽/год на ед., OPEX цифровых СИ: 8.0 тыс. ₽/год на ед.</em></p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+  <th>Показатель</th>
+  <th style="text-align:right">Значение</th>
+  <th>Основание расчёта</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Ориентировочная стоимость цифровых датчиков (9 шт.)</td>
+  <td style="text-align:right"><strong>537.0 тыс. ₽</strong></td>
+  <td>Справочная оценка (уточняется по КП)</td>
+</tr>
+<tr>
+  <td>Строительно-монтажные работы (СМР и кабельные трассы)</td>
+  <td style="text-align:right"><strong>204.0 тыс. ₽</strong></td>
+  <td>Укрупнённый норматив монтажа</td>
+</tr>
+<tr>
+  <td>Пусконаладочные работы (ПНР и привязка тегов АСУ ТП)</td>
+  <td style="text-align:right"><strong>103.7 тыс. ₽</strong></td>
+  <td>14% от оборудования и СМР</td>
+</tr>
+<tr>
+  <td><strong>Итого капитальные затраты (CAPEX)</strong></td>
+  <td style="text-align:right"><strong>844.7 тыс. ₽</strong></td>
+  <td>Оборудование + СМР + ПНР</td>
+</tr>
+<tr>
+  <td>Оценочное снижение риска аварийного простоя</td>
+  <td style="text-align:right"><strong>1883.4 тыс. ₽/год</strong></td>
+  <td>Справочная модель ущерба × коэф. риска (1.00)</td>
+</tr>
+<tr>
+  <td>Экономия на ручных обходах и внеплановых проверках</td>
+  <td style="text-align:right"><strong>342.0 тыс. ₽/год</strong></td>
+  <td>38.0 тыс. ₽/год × 9 ед.</td>
+</tr>
+<tr>
+  <td>Ежегодные эксплуатационные затраты (OPEX цифровых СИ)</td>
+  <td style="text-align:right"><strong>−72.0 тыс. ₽/год</strong></td>
+  <td>Поверка и обслуживание: 8.0 тыс. ₽/год × 9 ед.</td>
+</tr>
+<tr>
+  <td><strong>Чистый годовой экономический эффект</strong></td>
+  <td style="text-align:right"><strong>2153.4 тыс. ₽/год</strong></td>
+  <td>Валовой эффект − OPEX</td>
+</tr>
+<tr>
+  <td><strong>Простой срок окупаемости модернизации</strong></td>
+  <td style="text-align:right"><strong>5 мес. (0,39 года)</strong></td>
+  <td>CAPEX / чистый годовой эффект</td>
+</tr>
+</tbody>
+</table></div>
+<h3>5.1. Прогнозная оценка рисков достижения уставок (Predictive Analytics)</h3>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+  <th>Код</th>
+  <th>Класс тренда</th>
+  <th style="text-align:right">Наклон (ед/мин)</th>
+  <th style="text-align:right">ETA предупр.</th>
+  <th style="text-align:right">ETA аварии</th>
+  <th style="text-align:right">Вер-ть пробоя</th>
+  <th style="text-align:right">Аномальность</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><code>К1-Т01</code></td>
+  <td>Устойчивый восходящий дрейф</td>
+  <td style="text-align:right">1,7984</td>
+  <td style="text-align:right">0,0 мин</td>
+  <td style="text-align:right">0,0 мин</td>
+  <td style="text-align:right">100,0%</td>
+  <td style="text-align:right">100,0</td>
+</tr>
+<tr>
+  <td><code>ТА1-Р03</code></td>
+  <td>Стабильный режим</td>
+  <td style="text-align:right">−0,0007</td>
+  <td style="text-align:right">—</td>
+  <td style="text-align:right">—</td>
+  <td style="text-align:right">0,2%</td>
+  <td style="text-align:right">15,0</td>
+</tr>
+<tr>
+  <td><code>ТА2-Т02</code></td>
+  <td>Устойчивый восходящий дрейф</td>
+  <td style="text-align:right">1,5626</td>
+  <td style="text-align:right">0,0 мин</td>
+  <td style="text-align:right">0,0 мин</td>
+  <td style="text-align:right">100,0%</td>
+  <td style="text-align:right">100,0</td>
+</tr>
+<tr>
+  <td><code>Д6-У01</code></td>
+  <td>Устойчивый восходящий дрейф</td>
+  <td style="text-align:right">1,2288</td>
+  <td style="text-align:right">0,0 мин</td>
+  <td style="text-align:right">2,7 мин</td>
+  <td style="text-align:right">100,0%</td>
+  <td style="text-align:right">100,0</td>
+</tr>
+<tr>
+  <td><code>СН1-Т01</code></td>
+  <td>Устойчивый восходящий дрейф</td>
+  <td style="text-align:right">1,6064</td>
+  <td style="text-align:right">0,0 мин</td>
+  <td style="text-align:right">2,5 мин</td>
+  <td style="text-align:right">100,0%</td>
+  <td style="text-align:right">100,0</td>
+</tr>
+<tr>
+  <td><code>ТГ1-РВт</code></td>
+  <td>Устойчивый восходящий дрейф</td>
+  <td style="text-align:right">1,5306</td>
+  <td style="text-align:right">0,0 мин</td>
+  <td style="text-align:right">2,8 мин</td>
+  <td style="text-align:right">100,0%</td>
+  <td style="text-align:right">100,0</td>
+</tr>
+<tr>
+  <td><code>КМП-Р01</code></td>
+  <td>Стабильный режим</td>
+  <td style="text-align:right">−0,0002</td>
+  <td style="text-align:right">648,5 мин</td>
+  <td style="text-align:right">964,1 мин</td>
+  <td style="text-align:right">0,0%</td>
+  <td style="text-align:right">0,0</td>
+</tr>
+</tbody>
+</table></div>
+<h3>5.2. Математическая оптимизация бюджета модернизации (0-1 ILP)</h3>
+<ul>
+<li><strong>Целевая функция:</strong> Сбалансированный оптимум (снижение риска + чистый экономический эффект)</li>
+<li><strong>Лимит бюджета:</strong> 900.0 тыс. ₽ (использовано 844.7 тыс. ₽, остаток 55.3 тыс. ₽)</li>
+<li><strong>Оптимальный портфель:</strong> 9 из 16 кандидатов (покрытие технологического риска: 89,6%, статус решателя: <code>optimal</code>, gap = 0,0000)</li>
+<li><strong>Сравнение с жадным отбором:</strong> выигрыш ILP по целевой функции +0,00 (+0,0%), по чистому годовому эффекту +0.0 тыс. ₽/год.</li>
+</ul>
+
+</article></body></html>
