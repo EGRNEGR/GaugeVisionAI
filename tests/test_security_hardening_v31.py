@@ -25,6 +25,7 @@ import struct
 import sys
 import tempfile
 from pathlib import Path
+from unittest.mock import AsyncMock, patch
 
 import numpy as np
 
@@ -40,6 +41,7 @@ from fastapi.testclient import TestClient
 
 from app import auth, config, db, main, net_policy, security, spec_generator, vision
 from app.predictive_analytics import PredictiveAnalyzer
+from app.request_limits import RequestBodyLimitMiddleware
 from app.scada_gateway import ModbusTcpGateway
 from app.vision_engine.estimators import FusionNeedleEstimator, NeuralKeypointEstimator, NeuralSegEstimator, OpenCVNeedleV2
 from app.vision_engine.registry import ModelRegistry
@@ -234,12 +236,66 @@ def test_fuzzing_malformed_inputs() -> dict:
     return {"fuzz_images": len(weird_imgs), "predictive_nan_safe": True}
 
 
+def test_request_stream_limit() -> dict:
+    async def run_case(chunks, headers=(), query=b""):
+        scope = {"type": "http", "method": "POST", "headers": list(headers), "query_string": query}
+        messages = iter(chunks)
+        responses = []
+        read_by_app = []
+
+        async def receive():
+            return next(messages)
+
+        async def send(message):
+            responses.append(message)
+
+        async def application(_scope, upstream, downstream):
+            read_by_app.append((await upstream())["body"])
+            await downstream({"type": "http.response.start", "status": 200, "headers": []})
+            await downstream({"type": "http.response.body", "body": b""})
+
+        await RequestBodyLimitMiddleware(application, max_bytes=8)(scope, receive, send)
+        return responses, read_by_app
+
+    first = {"type": "http.request", "body": b"abcd", "more_body": True}
+    last = {"type": "http.request", "body": b"efgh", "more_body": False}
+    streamed = [(b"transfer-encoding", b"chunked")]
+    reply, body = asyncio.run(run_case([first, last], streamed))
+    assert reply[0]["status"] == 200 and body == [b"abcdefgh"]
+    reply, body = asyncio.run(run_case([first, {**last, "body": b"efghi"}], streamed))
+    assert reply[0]["status"] == 413 and not body
+    reply, body = asyncio.run(run_case([first, {"type": "http.disconnect"}]))
+    assert not reply and not body
+    reply, body = asyncio.run(run_case([], query=b"&".join([b"q=0"] * 129)))
+    assert reply[0]["status"] == 414 and not body
+    reply, body = asyncio.run(run_case([], headers=[(b"accept", b"application/json")] * 129))
+    assert reply[0]["status"] == 431 and not body
+    return {"exact_limit": 200, "over_limit": 413, "query_limit": 414, "header_limit": 431,
+            "disconnect_reached_app": False}
+
+
+def test_spec_keeps_computed_summary() -> dict:
+    arguments = {"dispatch_overview": {}, "events": [], "snapshot_lookup": {}}
+    draft = "Подготовить согласование бюджета *42*."
+    baseline = asyncio.run(spec_generator.generate_spec_bundle(**arguments))
+    with patch.object(spec_generator, "_try_llm_enrichment", AsyncMock(return_value=(draft, "llm_enhanced"))):
+        enhanced = asyncio.run(spec_generator.generate_spec_bundle(**arguments, mode="llm_enhanced"))
+    assert enhanced["executive_summary"] == baseline["executive_summary"]
+    assert enhanced["tz_items"] == baseline["tz_items"]
+    assert enhanced["economics"] == baseline["economics"]
+    assert enhanced["llm_note"] == draft
+    assert r"\*42\*" in enhanced["markdown"]
+    return {"summary_preserved": True, "engineering_data_preserved": True, "note_escaped": True}
+
+
 def main_run() -> int:
     tests = [
         ("ml_security_registry", test_ml_security_registry_integrity),
         ("api_rbac_csrf_dos_audit", test_api_rbac_csrf_dos_and_audit),
         ("llm_and_industrial_security", test_llm_and_industrial_security),
         ("fuzzing_malformed_inputs", test_fuzzing_malformed_inputs),
+        ("request_stream_limit", test_request_stream_limit),
+        ("deterministic_document", test_spec_keeps_computed_summary),
     ]
     summary = {}
     for name, fn in tests:

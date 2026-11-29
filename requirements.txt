@@ -1,24 +1,14 @@
-# GaugeVision AI — зависимости (Python 3.12)
-#
-# Для GPU (CUDA) PyTorch ставится ОТДЕЛЬНО и ПЕРВЫМ:
-#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu130
-# Для CPU / закрытого промышленного контура:
-#   pip install --no-index --find-links=wheels -r requirements.lock
-# Обычная установка:
-#   pip install -r requirements.txt
-
-fastapi>=0.110
-uvicorn[standard]>=0.29        # HTTPS-сервер + WebSocket (websockets/httptools)
-httpx>=0.27                    # асинхронный HTTP-клиент (опциональное LLM-обогащение и тесты)
-websockets>=12.0               # WebSocket-транспорт
-opencv-python-headless>=4.9    # конвейер зрения, захват RTSP (CAP_FFMPEG) / HTTP-MJPEG / USB
-numpy>=1.26
-pillow>=10.0                   # вспомогательная обработка изображений
-aiosqlite>=0.20                # асинхронный SQLite (WAL)
-cryptography>=42.0             # самоподписные X.509 сертификаты с SAN + Fernet-шифрование URL credentials
-qrcode>=7.4                    # QR-код «Смартфон как камера» (SVG, без интернета)
-
-# YOLOv8-детекция корпуса прибора: локальные веса в models/gauge_yolov8.pt.
-# Устройство инференса: GAUGEVISION_DEVICE=cpu|auto|cuda:0.
-# Без весов/ultralytics конвейер работает на OpenCV-fallback (CLAHE + эллипс + HoughCircles).
-ultralytics>=8.1
+# GaugeVision AI 3.1. Public source profile, Python 3.12.
+# This profile uses the existing OpenCV processing path without model checkpoints.
+fastapi>=0.163.2,<0.164
+starlette>=1.9,<2
+pydantic>=2.14.1,<3
+uvicorn[standard]>=0.54,<1
+httpx>=0.28.1,<1
+websockets>=17.3,<18
+opencv-python-headless>=5.0.0.93,<6
+numpy>=2.5.2,<3
+pillow>=12.3,<13
+aiosqlite>=0.22.1,<1
+cryptography>=50.0.2,<51
+qrcode>=8.2,<9

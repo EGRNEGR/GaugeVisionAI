@@ -81,7 +81,7 @@ function renderStationStats(summary) {
       try {
         const res = await api('/api/vision/profile', {
           method: 'POST',
-          body: JSON.stringify({ profile: selProf.value }),
+          body: { profile: selProf.value },
         });
         if (state.meta) state.meta.vision_engine = res;
         toast(`Профиль CV переключён: ${res.profile_label || res.profile}`, 'ok');

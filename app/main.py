@@ -56,6 +56,7 @@ from .events import EventLog, crossed_setpoint
 from .modernization_optimizer import OBJECTIVE_META, optimize_modernization_budget
 from .prediction_events import PredictionEventTracker
 from .predictive_analytics import PredictiveAnalyzer
+from .request_limits import RequestBodyLimitMiddleware
 from .scada_gateway import ScadaGateway
 from .security import (
     install_log_redaction,
@@ -1907,6 +1908,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(title=__app_name__, version=__version__, lifespan=lifespan,
               docs_url="/api/docs", redoc_url=None)
+app.add_middleware(RequestBodyLimitMiddleware, max_bytes=10 * 1024 * 1024)
 app.mount("/static", StaticFiles(directory=str(config.STATIC_DIR)), name="static")
 
 
@@ -1919,14 +1921,6 @@ async def _validation_error_handler(request: Request, exc: RequestValidationErro
 
 @app.middleware("http")
 async def _security_headers(request: Request, call_next):  # type: ignore[no-untyped-def]
-    # Защита от исчерпания памяти: ограничение размера тела HTTP-запроса (10 МБ)
-    cl_raw = request.headers.get("content-length")
-    if cl_raw:
-        try:
-            if int(cl_raw) > 10 * 1024 * 1024:
-                return JSONResponse({"detail": "Размер тела запроса превышает допустимый лимит (10 МБ)"}, status_code=413)
-        except ValueError:
-            return JSONResponse({"detail": "Некорректный заголовок Content-Length"}, status_code=400)
     # Дополнительная CSRF-проверка Origin для изменяющих запросов с cookie-сессией (defense-in-depth к SameSite=Strict)
     if request.method in ("POST", "PUT", "PATCH", "DELETE") and request.cookies.get(auth.SESSION_COOKIE_NAME):
         origin_hdr = (request.headers.get("origin") or "").strip()
