@@ -557,11 +557,9 @@ async def generate_spec_bundle(
         base_summary += cov_note
 
     engine_used = "deterministic"
-    executive_summary = base_summary
+    llm_note = None
     if mode == "llm_enhanced":
-        llm_text, engine_used = await _try_llm_enrichment(base_summary)
-        if llm_text:
-            executive_summary = llm_text
+        llm_note, engine_used = await _try_llm_enrichment(base_summary)
 
     # Формирование Markdown-документа (все 5 обязательных разделов + правовой дисклеймер)
     md_lines: list[str] = [
@@ -578,11 +576,15 @@ async def generate_spec_bundle(
         f"**Дата формирования:** {date_str}  ",
         f"**Режим генерации:** `{engine_used}`",
         "",
-        "> **Резюме обследования:** " + executive_summary,
-        "",
-        "## 1. Паспорт обследуемого технологического узла и реестр аналоговых КИПиА",
+        "> **Резюме обследования:** " + base_summary,
         "",
     ]
+    if llm_note:
+        # Keep generated text separate from engineering conclusions and escape
+        # Markdown syntax before it reaches a renderer.
+        quoted = re.sub(r"([\\`*{}_\[\]()<>#+\-.!|])", r"\\\1", " ".join(llm_note.split()))
+        md_lines += ["> **Комментарий языковой модели, требует проверки:** " + quoted, ""]
+    md_lines += ["## 1. Паспорт обследуемого технологического узла и реестр аналоговых КИПиА", ""]
     if not enriched_scoped:
         md_lines.append("*Данные по выбранному фильтру отсутствуют.*")
     else:
@@ -787,7 +789,8 @@ async def generate_spec_bundle(
         "period_events_count": len(period_events),
         "filter_matched": filter_matched,
         "engine_used": engine_used,
-        "executive_summary": executive_summary,
+        "executive_summary": base_summary,
+        "llm_note": llm_note,
         "disclaimer": LEGAL_DISCLAIMER,
         "scoped_items": enriched_scoped,
         "defective_items": defective,
@@ -847,6 +850,8 @@ def render_spec_docx(bundle: dict[str, Any]) -> bytes:
     )
 
     doc.add_callout("Резюме обследования", bundle["executive_summary"])
+    if bundle.get("llm_note"):
+        doc.add_callout("Комментарий языковой модели, требует проверки", bundle["llm_note"])
 
     # Раздел 1
     doc.add_heading("1. Паспорт обследуемого технологического узла и реестр аналоговых КИПиА", level=1)

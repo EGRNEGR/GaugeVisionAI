@@ -6,7 +6,7 @@ import { jumpToInstrument } from './instruments.js';
 import { openCalibrationFor } from './control.js';
 
 const URL_HINTS = {
-  rtsp: ['Адрес RTSP-потока', 'rtsp://user:pass@192.168.1.64:554/Streaming/Channels/101',
+  rtsp: ['Адрес RTSP-потока', 'rtsp://camera.example.invalid:554/Streaming/Channels/101',
     'Hikvision: /Streaming/Channels/101. Dahua: /cam/realmonitor?channel=1&subtype=0.'],
   http_mjpeg: ['Адрес HTTP / MJPEG-потока', 'http://192.168.1.50:8080/video',
     'IP Webcam: http://IP:8080/video. DroidCam: http://IP:4747/video.'],

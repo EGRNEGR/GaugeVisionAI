@@ -30,7 +30,9 @@ sys.path.insert(0, str(ROOT))
 
 from app import config, multigauge, panel_sim, vision  # noqa: E402
 
-OUT = ROOT / "reports" / "next_generation" / "evidence" / "multigauge"
+OUT = Path(os.environ.get(
+    "GAUGEVISION_TEST_EVIDENCE_DIR", ROOT / "reports" / "next_generation" / "evidence" / "multigauge",
+))
 
 
 # ---------------------------------------------------------------------------
