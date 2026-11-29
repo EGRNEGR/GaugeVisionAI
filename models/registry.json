@@ -14,7 +14,7 @@
         "Gauge",
         "Needle"
       ],
-      "license": "AGPL-3.0 (Ultralytics)",
+      "license": "Ultralytics AGPL-3.0 or Enterprise conditions; checkpoint distribution approval required",
       "backends": [
         "ultralytics_cpu",
         "ultralytics_cuda"
@@ -38,12 +38,12 @@
         "sin_cos",
         "visibility"
       ],
-      "license": "MIT / BSD-3-Clause (PyTorch)",
+      "license": "GaugeVision checkpoint; distribution approval required (MeterFL CC BY-SA 4.0 inputs)",
       "backends": [
         "pytorch_cpu"
       ],
       "trained_date": "2026-11-27",
-      "data_sources": "MeterFL dev (M2, M3; CC BY-SA 4.0) + GaugeVision Synthetic (MIT)",
+      "data_sources": "MeterFL (M2, M3 train; M5 validation; CC BY-SA 4.0) + GaugeVision synthetic data",
       "notes": "Компактная нейросеть ключевых точек и циклического угла стрелки"
     },
     {
@@ -60,12 +60,12 @@
         "ticks",
         "pointer"
       ],
-      "license": "MIT / BSD-3-Clause (PyTorch)",
+      "license": "GaugeVision checkpoint; distribution approval required (MeterFL CC BY-SA 4.0 inputs)",
       "backends": [
         "pytorch_cpu"
       ],
       "trained_date": "2026-11-27",
-      "data_sources": "MeterFL dev (M2, M3; CC BY-SA 4.0) + GaugeVision Synthetic (MIT)",
+      "data_sources": "MeterFL (M2, M3 train; M5 validation; CC BY-SA 4.0) + GaugeVision synthetic data",
       "notes": "Компактная U-Net сегментация стрелки и рисок + PCA/ODR"
     }
   ]

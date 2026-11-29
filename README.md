@@ -48,7 +48,7 @@ GaugeVision AI считывает показания с камер, ведёт �
 
 ## Быстрый запуск
 
-Для разрешённой рабочей копии требуется Python 3.12. Публичная комплектация использует OpenCV. Демонстрационные снимки, сравнения CV и результаты показаны для полной инженерной редакции. Рабочие веса предоставляются правообладателем отдельно.
+Для разрешённой рабочей копии требуется Python 3.12. Публичная поставка содержит полный исходный конвейер Vision Engine, включая обе модели стрелки и подключаемый YOLOv8n. Без весов стартует резервный конвейер OpenCV. Для полной локальной конфигурации установите отдельные зависимости и подключите полученные по согласованному каналу веса. Демонстрационные снимки и измерения относятся к полной инженерной редакции. [Подключение моделей](models/README.md).
 
     py -3.12 -m venv .venv
     .\.venv\Scripts\python.exe -m pip install -r requirements.txt
@@ -62,7 +62,7 @@ GaugeVision AI считывает показания с камер, ведёт �
 | --- | --- |
 | API, сбор данных и SQLite | [app/](app/), [архитектура](reports/cv_next_gen/ARCHITECTURE_AND_INTEGRATION_REPORT.md) |
 | Пульт оператора | [static/](static/) |
-| Модели и профили | [реестр](models/registry.json), [рекомендации](reports/comprehensive_improvement/CV_PROFILE_RECOMMENDATION.md) |
+| Модели и профили | [подключение и реестр](models/README.md), [рекомендации](reports/comprehensive_improvement/CV_PROFILE_RECOMMENDATION.md) |
 | Промышленные интерфейсы | [интеграции](integrations/), [карта Modbus](docs/MODBUS_REGISTER_MAP.md) |
 | Приёмка и прогноз | [условия приёмки](site/v6/evidence/operating-envelope.md), [оценка аналитики](reports/comprehensive_improvement/PREDICTIVE_ANALYTICS_REVIEW.md) |
 

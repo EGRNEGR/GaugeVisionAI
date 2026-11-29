@@ -1,0 +1,8 @@
+# Install in a separate environment when the Ultralytics license permits the use case.
+# The Ultralytics environment uses opencv-python in place of opencv-python-headless.
+-r requirements-common.txt
+opencv-python>=5.0.0.93,<6
+torch>=2.15.0,<2.16
+torchvision>=0.29.1,<0.30
+setuptools>=84.1.0
+ultralytics>=8.4.183,<8.5
