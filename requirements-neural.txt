@@ -1,0 +1,4 @@
+# NeedleKeypointNet and NeedleSegUNet with authorized checkpoints.
+-r requirements.txt
+torch>=2.15.0,<2.16
+setuptools>=84.1.0

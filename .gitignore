@@ -5,6 +5,12 @@ __pycache__/
 venv/
 .env
 
+# Authorized model binaries are installed locally.
+/models/*.pt
+/models/*.onnx
+/models/*.safetensors
+/models/.gaugevision-*
+
 # Runtime data: TLS keys and readings database are generated locally
 certs/
 data/

@@ -1,24 +1,26 @@
-# Зависимости публичного комплекта
+# Окружения GaugeVision 3.1
 
-Базовый профиль использует Python 3.12 и резервный конвейер OpenCV. Установочный список не включает Ultralytics, PyTorch или модели. `requirements.txt` фиксирует допустимые диапазоны. Полный набор для установки без сети формируется по результатам разрешения зависимостей и проверяется отдельно для своей ОС и архитектуры.
+В исходниках доступны обе нейросети стрелки и детектор YOLOv8n. Среды развёртываются раздельно, под нужную комплектацию. `opencv-python` и `opencv-python-headless` устанавливают один модуль `cv2`, поэтому их используют в разных средах.
 
-| Компонент | Порог или решение |
-| --- | --- |
-| FastAPI | 0.163.2 исправляет GHSA-f56c-v883-vx8r. Ограничение размера и числа параметров в приложении остаётся дополнительной защитой. |
-| Starlette | Нижняя граница 1.9.0 соответствует стенду. |
-| PyTorch | Исключён из базового профиля. Для разрешённых рабочих копий с собственными моделями применяется версия 2.15.0 или новее с повторной проверкой загрузки. Версия 2.14.1 затронута GHSA-v32g-mr63-3j83. |
-| SciPy | Необязательна. Без неё оптимизатор использует встроенный Branch-and-Bound. |
-| setuptools | Закрепление 78.1.0 из прежнего офлайн-комплекта исключено. Если инструмент нужен при подготовке среды, используйте версию 84.1.0 или новее для устранения GHSA-xmj3-9gf7-h52w. |
+| Комплектация | Установочный список | Проверенные версии для Windows x64 и Python 3.12 |
+| --- | --- | --- |
+| Базовая и резервный CV | [requirements.txt](../requirements.txt) | [requirements-base.lock](../requirements-base.lock) |
+| NeedleKeypointNet и NeedleSegUNet | [requirements-neural.txt](../requirements-neural.txt) | [requirements-neural.lock](../requirements-neural.lock) |
+| Обе модели стрелки и YOLOv8n при подходящих условиях использования Ultralytics | [requirements-yolo.txt](../requirements-yolo.txt) | [requirements-yolo.lock](../requirements-yolo.lock) |
 
-[FastAPI](https://github.com/fastapi/fastapi/security/advisories/GHSA-f56c-v883-vx8r), [PyTorch](https://github.com/pytorch/pytorch/security/advisories/GHSA-v32g-mr63-3j83), [setuptools](https://github.com/pypa/setuptools/security/advisories/GHSA-xmj3-9gf7-h52w).
-
-Проверка перед выпуском из чистого окружения с одобренным источником пакетов:
+Для отдельной среды с моделями стрелки:
 
 ```powershell
-py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m pip check
-.\.venv\Scripts\python.exe -m pip inspect --local > pip-inspect.json
+py -3.12 -m venv .venv-neural
+$python = '.\.venv-neural\Scripts\python.exe'
+& $python -m pip install --only-binary=:all: 'pip==26.3'
+& $python -m pip install --only-binary=:all: --no-deps 'torch==2.15.0+cpu' --index-url https://download.pytorch.org/whl/cpu
+& $python -m pip install --only-binary=:all: -r requirements-neural.lock
+& $python -m pip check
 ```
 
-После получения набора версий проверьте его через актуальный `pip-audit` или OSV и повторите короткие проверки API, оптимизатора и работы конвейера до публикации. Учтите, что онлайн-разрешение зависимостей и предыдущий проверенный набор являются разными окружениями.
+Для конфигурации с YOLO используйте отдельную папку `.venv-yolo` и `requirements-yolo.lock`. Следуйте условиям лицензии Ultralytics. При установке в закрытом контуре подготовьте проверенные колёса этих же версий и используйте `--no-index --find-links`. Состав PyTorch CPU и CUDA различается. Короткая приёмка проведена на CPU, а не на новом GPU-окружении. После установки подключите авторизованные веса и выполните [проверку инференса](../models/README.md).
+
+Минимумы FastAPI 0.163.2 и PyTorch 2.15.0 закрывают ранее обнаруженные бюллетени. Сверка дополнительных пакетов выявила бюллетени для Pillow 12.3.0 и встроенного pip 24.3.1. В проверенных наборах используются Pillow 13.0.0 и pip 26.3. Для нейросетевых сред закреплён setuptools 84.2.1. [FastAPI](https://github.com/fastapi/fastapi/security/advisories/GHSA-f56c-v883-vx8r), [PyTorch](https://github.com/pytorch/pytorch/security/advisories/GHSA-v32g-mr63-3j83), [Pillow](https://github.com/python-pillow/Pillow/security/advisories), [pip](https://pypi.org/project/pip/26.3/), [setuptools](https://github.com/pypa/setuptools/security/advisories/GHSA-xmj3-9gf7-h52w).
+
+Три набора прошли `pip check`. Установленные версии сверены с [зафиксированным срезом PyPA Advisory Database](https://github.com/pypa/advisory-database/tree/de416c2ec7dc0ac4b6fed31e963e38d777723e38). Срез базы не охватывает неизвестные уязвимости, будущие объявления и все проблемы системных библиотек. Перед выпуском повторите проверку каждого фактически установленного набора по актуальному индексу.
