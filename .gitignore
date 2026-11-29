@@ -5,9 +5,17 @@ __pycache__/
 venv/
 .env
 
+# Authorized model binaries are installed locally.
+/models/*.pt
+/models/*.onnx
+/models/*.safetensors
+/models/.gaugevision-*
+
 # Runtime data: TLS keys and readings database are generated locally
 certs/
 data/
+# Разметка и состав выборок валидации — не runtime-данные, публикуются
+!reports/industrial_validation/data/
 *.db
 *.db-journal
 *.pem
@@ -15,7 +23,13 @@ data/
 
 # Exports and logs
 *.csv
+!reports/**/REQUIREMENTS_TRACEABILITY_MATRIX*.csv
+!reports/industrial_validation/evidence/scada/*.csv
+!reports/next_generation/evidence/**/*.csv
+!reports/final_integration/RTM_*.csv
 *.log
+!reports/industrial_validation/evidence/scada/*.log
+!reports/final_integration/evidence/test_runs/*.log
 
 # IDE / OS
 .idea/
@@ -33,3 +47,6 @@ node_modules/
 # Локальные материалы: референсы и исходники видео — вне git
 references/
 desktop.ini
+
+# Локальные пути стендовых инструментов валидации
+reports/remediation/tests/.validation_tools.json
