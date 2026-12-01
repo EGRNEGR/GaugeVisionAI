@@ -36,9 +36,30 @@ const known = {
   ignition: 'https://static.tildacdn.com/tila6337-6638-4332-b730-313734613533/scada-perspective.jpg',
   icon: 'https://static.tildacdn.com/tila6163-3130-4138-a363-623436323738/favicon.svg'
 };
-const [html, rawFonts, stylesheet, notebookStyles, model, optimizer, runtime, card] = await Promise.all([
+const cdn = 'https://static.tildacdn.com/';
+const mediaCdn = 'https://cdn.jsdelivr.net/gh/EGRNEGR/GaugeVisionAI@c12b2a9/site/v5/assets/video/';
+const publicScenes = {
+  'shift-before.jpg': cdn + 'tila3262-6464-4261-b833-306634363339/shift-before.jpg',
+  'shift-after.jpg': cdn + 'tila6461-3464-4163-b633-396133623335/shift-after.jpg',
+  'shift.scrub.mp4': mediaCdn + 'shift.scrub.mp4',
+  'shift.scrub-m.mp4': mediaCdn + 'shift.scrub-m.mp4',
+  'mg-01.jpg': cdn + 'tila6663-3337-4230-b661-363936343266/mg-01.jpg',
+  'mg-02.jpg': cdn + 'tila6663-6664-4738-a538-353764343331/mg-02.jpg',
+  'mg-04.jpg': cdn + 'tila6139-6432-4964-a566-386563626239/mg-04.jpg',
+  'mg-08.jpg': cdn + 'tila6134-3236-4634-b861-363936343266/mg-08.jpg',
+  'mg-16.jpg': cdn + 'tila6336-3461-4666-b538-346437623738/mg-16.jpg',
+  'hmi-dispatch.jpg': cdn + 'tila3533-6532-4865-b964-376231613964/hmi-dispatch.jpg',
+  'hmi-spec.jpg': cdn + 'tila6332-3238-4639-a661-336430396537/hmi-spec.jpg',
+  'v1-dashboard.jpg': cdn + 'tila6638-3335-4238-b561-663036346535/v1-dashboard.jpg',
+  'v2-monitor.jpg': cdn + 'tila3739-6435-4335-a432-653735383230/v2-monitor.jpg',
+  'v3-monitor.jpg': cdn + 'tila3133-3165-4463-a133-336235323462/v3-monitor.jpg'
+};
+const sceneDir = 'assets/showcase-30/';
+const sceneFiles = Object.keys(publicScenes).map(name => sceneDir + name);
+const [html, rawFonts, stylesheet, notebookStyles, scenesStyles, model, optimizer, runtime, scenes, card] = await Promise.all([
   read('index.html'), read('css/fonts.css'), read('css/landing-30.css'), read('css/landing-30-notebook.css'),
-  read('js/landing-30-data.js'), read('js/optimizer-core.js'), read('js/landing-30.js'), read('pilot-30.md')
+  read('css/landing-30-scenes.css'), read('js/landing-30-data.js'), read('js/optimizer-core.js'),
+  read('js/landing-30.js'), read('js/landing-30-scenes.js'), read('pilot-30.md')
 ]);
 const fonts = rawFonts.replace(/@font-face\s*\{[^}]+\}/g, rule =>
   /font-style:\s*italic|greek\.woff2/.test(rule) ? '' : rule
@@ -48,7 +69,7 @@ const offlineFonts = (await Promise.all(fontFiles.map(async file => [
   '../' + file, 'data:font/woff2;base64,' + (await readFile(join(source, file))).toString('base64')
 ]))).reduce((css, [file, data]) => css.replaceAll(file, data), fonts);
 const iconPath = 'assets/img/favicon.svg';
-const assets = [...fontFiles, ...Object.values(proofPaths), iconPath];
+const assets = [...fontFiles, ...Object.values(proofPaths), ...sceneFiles, iconPath];
 const web = join(out, 'web');
 const tilda = join(out, 'tilda');
 const webPage = html.replace(' data-legacy-showcase="executive-31.html"', '');
@@ -64,7 +85,8 @@ async function copy(relativeName, to) {
 
 await Promise.all([
   ...[...assets, 'css/landing-30.css', 'css/landing-30-notebook.css', 'js/landing-30-data.js',
-    'js/optimizer-core.js', 'js/landing-30.js', 'pilot-30.md'].map(name => copy(name, web)),
+    'css/landing-30-scenes.css', 'js/optimizer-core.js', 'js/landing-30.js',
+    'js/landing-30-scenes.js', 'pilot-30.md'].map(name => copy(name, web)),
   ...assets.map(name => copy(name, tilda)),
   put(join(web, 'index.html'), webPage),
   put(join(web, 'offline.html'), localPage),
@@ -101,8 +123,10 @@ function embedDownload(markup) {
 }
 
 function body(assetUrls) {
-  const markup = compactBody(html);
-  return embedDownload(Object.entries(proofPaths).reduce((text, [key, file]) => text.replaceAll(file, assetUrls[key]), markup));
+  let markup = compactBody(html);
+  for (const [key, file] of Object.entries(proofPaths)) markup = markup.replaceAll(file, assetUrls[key]);
+  for (const [name, url] of Object.entries(assetUrls.scenes || {})) markup = markup.replaceAll(sceneDir + name, url);
+  return embedDownload(markup);
 }
 
 function inlineScript(text) {
@@ -111,21 +135,25 @@ function inlineScript(text) {
 }
 
 function blocks(assetUrls) {
-  const inserts = [];
+  const inserts = new Map();
   const page = body(assetUrls).replace(
     /<!-- gv-insert:(\w+) -->\s*([\s\S]*?)\s*<!-- \/gv-insert:\1 -->/g,
     (_, name, markup) => {
-      inserts.push('<template data-gv-insert="' + name + '">\n' + markup + '\n</template>');
+      inserts.set(name, '<template data-gv-insert="' + name + '">\n' + markup + '\n</template>');
       return '';
     }
   );
-  if (inserts.length !== 2) throw new Error('Expected cover and engineering notebook inserts');
+  const groups = [['cover', 'notebook', 'dial'], ['film', 'shield', 'archive', 'queue', 'integration']];
+  if (inserts.size !== 8 || groups.flat().some(name => !inserts.has(name))) throw new Error('Missing journal or scene inserts');
+  const templates = i => groups[i].map(name => inserts.get(name)).join('\n');
   return [
     ['01-style.html', '<style>\n' + stylesheet.trim() + '\n</style>'],
     ['02-model.html', inlineScript(model + '\n' + optimizer)],
-    ['03-appendices.html', '<style>\n' + notebookStyles.trim() + '\n</style>\n' + inserts.join('\n')],
+    ['03-appendices.html', '<style>\n' + notebookStyles.trim() + '\n</style>\n' + templates(0)],
+    ['03-scenes.html', '<style>\n' + scenesStyles.trim() + '\n</style>\n' + templates(1)],
     ['03-journal.html', page],
-    ['04-runtime.html', inlineScript(runtime)]
+    ['04-runtime.html', inlineScript(runtime)],
+    ['05-scenes-runtime.html', inlineScript(scenes)]
   ];
 }
 
@@ -133,8 +161,9 @@ const deployed = base ? {
   fonts: new URL('fonts/', base).href,
   icon: new URL('img/favicon.svg', base).href,
   panel: new URL('img/hmi-panel-30.webp', base).href,
-  ignition: new URL('img/ignition-30.webp', base).href
-} : known;
+  ignition: new URL('img/ignition-30.webp', base).href,
+  scenes: Object.fromEntries(Object.keys(publicScenes).map(name => [name, new URL('showcase-30/' + name, base).href]))
+} : { ...known, scenes: publicScenes };
 const publishedBlocks = blocks(deployed);
 const deployedHead = head(deployed.icon, deployed.fonts);
 const manifest = {

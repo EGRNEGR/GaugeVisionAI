@@ -4,7 +4,11 @@
   const page = document.getElementById('gv30');
   const model = window.GaugeVisionJournal30;
   if (!page || !model || page.dataset.ready) return;
-  for (const [part, targetId] of [['cover', 'cover-ledger'], ['notebook', 'notebook-mount']]) {
+  for (const [part, targetId] of [
+    ['cover', 'cover-ledger'], ['notebook', 'notebook-mount'], ['film', 'film-mount'],
+    ['shield', 'shield-mount'], ['archive', 'archive-mount'], ['queue', 'queue-mount'],
+    ['integration', 'integration-mount'], ['dial', 'dial-input-mount']
+  ]) {
     const insert = document.querySelector('template[data-gv-insert="' + part + '"]');
     const target = page.querySelector('#' + targetId);
     if (insert && target && !target.firstElementChild) {
@@ -31,6 +35,9 @@
 
   const device = get('#demo-device');
   const period = get('#demo-period');
+  const manualPeriod = period.querySelector('[value="manual"]');
+  const dialInput = get('#dial-input');
+  const dial = get('.dial');
   const scenario = get('#demo-scenario');
   const chart = get('#trend-chart');
   const chartLines = get('#chart-lines');
@@ -52,6 +59,7 @@
   let chartWidth = 640;
   let timer = null;
   let view;
+  const manualSessions = new Map();
 
   function svg(name, attributes, body) {
     const node = document.createElementNS('http://www.w3.org/2000/svg', name);
@@ -101,8 +109,8 @@
     const top = 10;
     const bottom = height - 27;
     const { device: selected, from, to, slots, rows } = view;
-    const low = Math.min(...selected.series, selected.limit);
-    const high = Math.max(...selected.series, selected.limit);
+    const low = view.manual ? 0 : Math.min(...selected.series, selected.limit);
+    const high = view.manual ? selected.dialMax : Math.max(...selected.series, selected.limit);
     const targetStep = (high - low || 1) / 4;
     const magnitude = 10 ** Math.floor(Math.log10(targetStep));
     const interval = [1, 2, 5, 10].find(scale => scale * magnitude >= targetStep) * magnitude;
@@ -126,7 +134,8 @@
         svg('text', { class: 'chart-text', x: left - 7, y: position + 5, 'text-anchor': 'end' }, model.display(value, digits))
       );
     }
-    for (let step = from; step <= to; step++) {
+    const guideInterval = Math.max(1, Math.ceil((to - from) / 12));
+    for (let step = from; step <= to; step += guideInterval) {
       const position = x(step);
       nodes.push(svg('line', { class: 'chart-grid', x1: position, x2: position, y1: top, y2: bottom }));
     }
@@ -136,7 +145,7 @@
       nodes.push(svg('text', {
         class: 'chart-text', x: x(step), y: height - 8,
         'text-anchor': from === to ? 'middle' : step === from ? 'start' : step === to ? 'end' : 'middle'
-      }, model.time(step)));
+      }, view.manual ? model.display((step - from) / 3, 1) + ' с' : model.time(step)));
     }
 
     nodes.push(svg('line', { class: 'chart-limit', x1: left, x2: right, y1: y(selected.limit), y2: y(selected.limit) }));
@@ -156,7 +165,7 @@
       }));
     }
     chartLines.replaceChildren(...nodes);
-    const range = model.time(from) + '–' + model.time(to);
+    const range = view.manual ? 'Ручной журнал' : model.time(from) + '–' + model.time(to);
     const gaps = slots.filter(row => row === null).length;
     chartDesc.textContent = selected.code + ', ' + range + ', ' + model.zoneLabel + '. '
       + rows.length + ' ' + readings[plural.select(rows.length)] + '.'
@@ -189,6 +198,8 @@
 
   function drawCover() {
     const { device: selected, timeline } = view;
+    const scroll = get('#cover-ledger');
+    const atEnd = scroll.scrollHeight - scroll.clientHeight - scroll.scrollTop < 28;
     const row = (time, value, author, type) => {
       const entry = document.createElement('tr');
       entry.className = type;
@@ -199,18 +210,22 @@
     };
     const measure = value => model.display(value, selected.digits) + ' ' + selected.unit;
     const manual = row(model.time(0), measure(selected.series[0]), 'обходчик', 'cover-manual');
-    const recent = timeline.filter(Boolean).slice(-2).map(reading =>
-      row(reading.time, measure(reading.value), 'камера', 'cover-camera' + (reading.high ? ' is-above' : '')));
+    const recent = (view.manual ? timeline : timeline.filter(Boolean).slice(-2)).map(reading =>
+      row(reading.time, measure(reading.value), view.manual ? 'ручная проба' : 'камера',
+        'cover-camera' + (reading.high ? ' is-above' : '')));
     const entries = recent.length ? recent : [row('—', 'Нет данных', 'камера', 'cover-camera')];
     coverRows.replaceChildren(manual, ...entries);
+    if (view.manual && atEnd) scroll.scrollTop = scroll.scrollHeight;
   }
 
-  function render() {
-    view = model.buildView(device.value, scenario.value, period.value, index);
+  function render(previewOnly = false) {
+    view = period.value === 'manual' ? model.manualView(device.value, manualSessions.get(device.value))
+      : model.buildView(device.value, scenario.value, period.value, index);
     const { device: selected, latest, freshness, delivery, lastEvent, rows, slots } = view;
-    const freshText = { live: 'Свежее показание', stale: 'Отсчёт устарел', missing: 'Нет данных' }[freshness];
+    const freshText = view.manual ? view.saved ? 'Проба записана' : 'Проба не записана'
+      : { live: 'Свежее показание', stale: 'Отсчёт устарел', missing: 'Нет данных' }[freshness];
     const value = latest ? model.display(latest.value, selected.digits) : '—';
-    const entry = freshness === 'live' ? latest.high ? 'Выше уставки' : 'В норме' : freshText;
+    const entry = view.manual ? freshText : freshness === 'live' ? latest.high ? 'Выше уставки' : 'В норме' : freshText;
     const cameraBack = ['camera', 'missing'].includes(scenario.value) && index >= model.recovery;
     const deliveryText = delivery.pending ? 'В очереди: ' + delivery.pending : delivery.delivered ? 'Дослано: ' + delivery.delivered : 'Связь есть';
     let event = rows.length ? 'Пересечений уставки нет' : 'За период нет отсчётов';
@@ -223,6 +238,7 @@
       get('#dial-title').dataset.device = device.value;
     }
     const needle = get('#dial-needle');
+    page.dataset.dialMode = view.manual ? 'manual' : 'shift';
     needle.style.transform = 'rotate(' + (latest ? -135 + 270 * latest.value / selected.dialMax : -135) + 'deg)';
     needle.style.opacity = latest ? '1' : '0';
     get('#dial-title').textContent = 'Демонстрационный прибор ' + selected.code + '. '
@@ -230,27 +246,37 @@
     bind('code', selected.code);
     bind('unit', selected.unit);
     bind('value', value);
+    dialInput.max = selected.dialMax;
+    dialInput.step = 1 / 10 ** selected.digits;
+    dialInput.value = latest?.value ?? selected.series[0];
+    dialInput.setAttribute('aria-valuetext', dialInput.value.replace('.', ',') + ' ' + selected.unit);
+    bind('angle', latest ? model.display(45 + 270 * latest.value / selected.dialMax, 1) + '°' : '—');
     bind('sample-time', latest ? latest.time : '—');
     bind('entry-state', entry);
     bind('limit', model.display(selected.limit, selected.digits) + ' ' + selected.unit);
     bind('freshness', freshText);
-    bind('camera', freshness === 'live' ? cameraBack ? 'Кадры снова поступают' : 'Кадры поступают' : 'Кадры не поступают');
-    bind('delivery', deliveryText);
+    bind('camera', view.manual ? 'Ручная проба' : freshness === 'live'
+      ? cameraBack ? 'Кадры снова поступают' : 'Кадры поступают' : 'Кадры не поступают');
+    bind('delivery', view.manual ? 'Вне сценария связи' : deliveryText);
     bind('event', event);
     bind('count', rows.length + ' ' + readings[plural.select(rows.length)]);
-    get('.sample-status').dataset.status = freshness;
+    get('.sample-status').dataset.status = view.manual && !view.saved ? 'preview' : freshness;
     get('[data-hero-state]').dataset.heroState = freshness === 'live' && latest.high ? 'alert' : freshness;
     get('[data-event]').dataset.event = lastEvent ? 'active' : 'none';
     csvButton.disabled = !rows.length;
-    recover.disabled = scenario.value === 'normal' || index >= model.recovery;
+    recover.disabled = view.manual || scenario.value === 'normal' || index >= model.recovery;
     renderScenarioNote(freshness, latest, cameraBack, delivery);
-    drawChart();
-    drawTable();
-    drawCover();
+    if (!previewOnly) {
+      get('#cover-ledger').tabIndex = view.manual ? 0 : -1;
+      drawChart();
+      drawTable();
+      drawCover();
+    }
   }
 
   function renderScenarioNote(freshness, latest, cameraBack, delivery) {
-    let note = 'У камеры и доставки MQTT разные состояния. Выберите отказ, чтобы увидеть его в журнале.';
+    let note = view.manual ? 'Выберите отказ, чтобы вернуться к модели смены.'
+      : 'У камеры и доставки MQTT разные состояния. Выберите отказ, чтобы увидеть его в журнале.';
     if (scenario.value === 'camera') {
       note = cameraBack ? 'Кадры снова поступают. Разрыв в тренде остался видимым.'
         : freshness === 'stale' ? 'Кадров нет. Последний достоверный отсчёт в ' + latest.time + '.'
@@ -266,6 +292,14 @@
           : 'Связь есть. В ' + model.time(model.outage) + ' брокер станет недоступен.';
     }
     get('#scenario-note').textContent = note;
+    const queue = get('.queue-strip');
+    queue.hidden = view.manual || scenario.value !== 'delivery';
+    get('#queue-mount').hidden = queue.hidden;
+    if (!queue.hidden) {
+      queue.dataset.flow = delivery.pending ? 'queued' : delivery.delivered ? 'forwarded' : 'online';
+      get('[data-queued]').textContent = delivery.pending + ' в очереди';
+      get('[data-broker]').textContent = delivery.pending ? 'Нет связи' : delivery.delivered ? 'Дослано: ' + delivery.delivered : 'Связь есть';
+    }
   }
 
   function sayState() {
@@ -295,6 +329,7 @@
 
   function play() {
     stop();
+    useShift();
     csvStatus.textContent = '';
     if (motion.matches) {
       showAt(model.last);
@@ -316,28 +351,105 @@
     timer = window.setTimeout(tick, 320);
   }
 
+  function useShift() {
+    if (period.value === 'manual') period.value = 'shift';
+  }
+
+  function syncManualPeriod() {
+    const available = manualSessions.has(device.value);
+    if (!available) useShift();
+    manualPeriod.hidden = manualPeriod.disabled = !available;
+  }
+
+  function dialValue(value, commit = false) {
+    const selected = model.devices[device.value];
+    const next = Number(Math.max(0, Math.min(selected.dialMax, value)).toFixed(selected.digits));
+    let session = manualSessions.get(device.value);
+    const changingMode = period.value !== 'manual';
+    if (changingMode) {
+      stop();
+      if (!session) {
+        const seed = view.latest?.value ?? selected.series[0];
+        session = { value: seed, records: [] };
+        manualSessions.set(device.value, session);
+      }
+      syncManualPeriod();
+      period.value = 'manual';
+      scenario.value = 'normal';
+      csvStatus.textContent = '';
+    }
+    session.value = next;
+    if (commit) {
+      session.records.push({ index: (session.records.at(-1)?.index ?? -1) + 1, value: next });
+      if (session.records.length > 180) session.records.shift();
+    }
+    render(!changingMode && !commit);
+    if (commit) sayState();
+  }
+
+  let dialPointer = null;
+  let lastCapture = 0;
+  function fromPointer(event, commit = false) {
+    const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(dial.getScreenCTM().inverse());
+    const x = point.x - 166;
+    const y = 150 - point.y;
+    if (Math.hypot(x, y) < 14) return;
+    const angle = Math.atan2(x, y) * 180 / Math.PI;
+    dialValue((angle + 135) * model.devices[device.value].dialMax / 270, commit);
+  }
+  dial.addEventListener('pointerdown', event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    dialPointer = event.pointerId;
+    dial.setPointerCapture(dialPointer);
+    lastCapture = performance.now();
+    fromPointer(event);
+  });
+  dial.addEventListener('pointermove', event => {
+    if (event.pointerId !== dialPointer) return;
+    const now = performance.now();
+    const commit = now - lastCapture >= 333;
+    if (commit) lastCapture = now;
+    fromPointer(event, commit);
+  });
+  dial.addEventListener('pointerup', event => {
+    if (event.pointerId !== dialPointer) return;
+    dialPointer = null;
+    fromPointer(event, true);
+  });
+  dial.addEventListener('lostpointercapture', () => { dialPointer = null; });
+  dialInput.addEventListener('input', () => dialValue(dialInput.valueAsNumber));
+  get('#dial-record').addEventListener('click', () => dialValue(dialInput.valueAsNumber, true));
+
   playButtons.forEach(button => button.addEventListener('click', play));
-  get('[data-finish]').addEventListener('click', () => showAt(model.last));
+  get('[data-finish]').addEventListener('click', () => { useShift(); showAt(model.last); });
   recover.addEventListener('click', () => showAt(model.recovery));
-  device.addEventListener('change', () => showAt(index));
+  device.addEventListener('change', () => { syncManualPeriod(); showAt(index); });
   period.addEventListener('change', () => showAt(index));
-  scenario.addEventListener('change', () => showAt(scenario.value === 'normal' ? model.preview : model.recovery - 1));
+  scenario.addEventListener('change', () => {
+    useShift();
+    showAt(scenario.value === 'normal' ? model.preview : model.recovery - 1);
+  });
   window.addEventListener('pagehide', stop);
   document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
   motion.addEventListener('change', () => { if (motion.matches && timer !== null) showAt(model.last); });
 
-  csvButton.addEventListener('click', () => {
-    const csv = model.csv(view);
-    if (!csv) return;
-    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  function downloadText(body, type, filename) {
+    const url = URL.createObjectURL(new Blob([body], { type }));
     const anchor = document.createElement('a');
     anchor.href = url;
-    anchor.download = 'gaugevision-' + view.device.code + '-' + model.time(view.from).replace(':', '')
-      + '-' + model.time(view.to).replace(':', '') + '.csv';
+    anchor.download = filename;
     page.append(anchor);
     anchor.click();
     anchor.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  csvButton.addEventListener('click', () => {
+    const csv = model.csv(view);
+    if (!csv) return;
+    const filename = 'gaugevision-' + view.device.code + (view.manual ? '-manual'
+      : '-' + model.time(view.from).replace(':', '') + '-' + model.time(view.to).replace(':', '')) + '.csv';
+    downloadText(csv, 'text/csv;charset=utf-8', filename);
     csvStatus.textContent = 'В CSV выгружены ' + view.rows.length + ' ' + readings[plural.select(view.rows.length)] + '.';
   });
 
@@ -371,8 +483,9 @@
 
   function syncHash() {
     const aliases = { panel: 'hero', gv30: 'hero', film: 'demo', transition: 'compare', applications: 'compare',
-      integration: 'scada', analytics: 'notebook-forecast', forecast: 'notebook-forecast', optimizer: 'notebook-budget',
-      modernization: 'economy', spec: 'pilot', regions: 'pilot', metrics: 'notebook-protocol', limits: 'engineering', accuracy: 'engineering' };
+      integration: 'integration-scene', analytics: 'notebook-forecast', forecast: 'notebook-forecast', optimizer: 'notebook-budget',
+      modernization: 'economy', multigauge: 'shield', spec: 'dispatch-evidence', diagnostics: 'dispatch-evidence',
+      regions: 'pilot', metrics: 'notebook-protocol', limits: 'engineering', accuracy: 'engineering' };
     const name = location.hash.slice(1);
     const target = document.getElementById(Object.hasOwn(aliases, name) ? aliases[name] : name);
     if (!target || !page.contains(target)) return;
@@ -431,6 +544,7 @@
   }
 
   const funding = get('#notebook-funding');
+  const planDownload = get('#plan-download');
   const optimizer = window.GV?.optimizerCore;
   if (funding && optimizer) {
     const works = [
@@ -439,10 +553,12 @@
       { code: 'T1', capex: 65, risk: 38, net: 0 },
       { code: 'P3', capex: 150, risk: 70, net: 0 }
     ];
+    let plan;
     function renderPlan() {
       const budget = funding.valueAsNumber;
       get('#notebook-funding-value').value = budget;
-      const plan = optimizer.solve(works, { budget, objective: 'max_risk_reduction', requires: { P3: ['P2'] } });
+      plan = optimizer.solve(works, { budget, objective: 'max_risk_reduction', requires: { P3: ['P2'] } });
+      planDownload.disabled = plan.status !== 'optimal';
       const result = get('#notebook-budget-result');
       result.textContent = plan.status === 'infeasible' ? 'Для обязательной замены не хватает ' + plan.deficit + ' тыс. ₽.'
         : 'Работы на ' + plan.capex + ' тыс. ₽. Остаток ' + (budget - plan.capex) + ' тыс. ₽.';
@@ -453,6 +569,18 @@
       }
     }
     funding.addEventListener('input', renderPlan);
+    planDownload.addEventListener('click', () => {
+      const selected = all('[data-work][data-chosen="true"]').map(row =>
+        '- ' + row.cells[0].textContent + ' · ' + row.cells[1].textContent + ' тыс. ₽');
+      const lines = [
+        '# Учебный план работ · GaugeVision AI 3.0', '',
+        'Модельный участок. Выбор состава работ проверяет инженер станции.', '',
+        'Бюджет: ' + funding.valueAsNumber + ' тыс. ₽',
+        'Всего по плану: ' + plan.capex + ' тыс. ₽', '',
+        ...selected, '', 'Ограничения модели: подача обязательна, резервная линия зависит от возврата.'
+      ];
+      downloadText(lines.join('\n') + '\n', 'text/markdown;charset=utf-8', 'gaugevision-plan.md');
+    });
     renderPlan();
   }
 

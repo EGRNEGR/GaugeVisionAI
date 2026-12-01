@@ -61,3 +61,23 @@ test('costs count full cameras for incomplete groups and reject invalid input', 
   assert.equal(model.calcCosts({ ...inputs, camera: -1 }).error, 'camera');
   assert.equal(model.calcCosts({ ...inputs, camera: 0 }).optical, 341000);
 });
+
+test('a live dial preview is separate from the measurements written to the journal', () => {
+  const empty = model.manualView('pressure', { value: 4.82, records: [] });
+  assert.equal(empty.latest.value, 4.82);
+  assert.equal(empty.saved, false);
+  assert.equal(model.csv(empty), null);
+
+  const records = [{ index: 0, value: 4.4 }, { index: 1, value: 6.31 }];
+  const preview = model.manualView('pressure', { value: 7.18, records });
+  assert.equal(preview.latest.value, 7.18);
+  assert.equal(preview.saved, false);
+  assert.equal(preview.lastEvent.time, '08:00:00,333');
+  assert.match(model.csv(preview), /2026-11-24T08:00:00\.333\+03:00;МН-01;6,31;МПа;Выше уставки/);
+  assert.doesNotMatch(model.csv(preview), /7,18/);
+
+  const saved = model.manualView('pressure', { value: 7.18, records: [...records, { index: 2, value: 7.18 }] });
+  assert.equal(saved.saved, true);
+  assert.equal(saved.latest.time, '08:00:00,667');
+  assert.match(model.csv(saved), /08:00:00\.667\+03:00;МН-01;7,18/);
+});

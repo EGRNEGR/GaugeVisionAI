@@ -81,6 +81,35 @@
     return '\uFEFF' + ['Время (ISO 8601);Прибор;Показание;Единица;Уставка', ...lines].join('\r\n') + '\r\n';
   }
 
+  function manualClock(index) {
+    const millis = Math.round(index * 1000 / 3);
+    const hours = 8 + Math.floor(millis / 3600000);
+    const minutes = Math.floor(millis / 60000) % 60;
+    const seconds = Math.floor(millis / 1000) % 60;
+    const pad = (value, n = 2) => String(value).padStart(n, '0');
+    return pad(hours) + ':' + pad(minutes) + ':' + pad(seconds) + '.' + pad(millis % 1000, 3);
+  }
+
+  function manualView(deviceKey, session) {
+    const device = devices[deviceKey];
+    function reading(sample, event = false) {
+      const clock = manualClock(sample.index);
+      return {
+        ...sample, time: clock.replace('.', ','), stamp: date + 'T' + clock + offset,
+        high: sample.value >= device.limit, event
+      };
+    }
+    const rows = session.records.map((sample, i) => reading(sample, i > 0
+      && session.records[i - 1].value < device.limit && sample.value >= device.limit));
+    const next = rows.at(-1);
+    const latest = next?.value === session.value ? next : reading({ index: next ? next.index + 1 : 0, value: session.value });
+    return {
+      manual: true, device, slots: rows, rows, timeline: rows, latest, from: rows[0]?.index ?? 0, to: next?.index ?? 0,
+      saved: latest === next, freshness: 'live', delivery: { pending: 0, delivered: 0 },
+      lastEvent: rows.findLast(row => row.event) || null
+    };
+  }
+
   const costBounds = Object.freeze({
     points: [1, 10000],
     camera: [0, 10000000], install: [0, 10000000], server: [0, 10000000], setup: [0, 10000000],
@@ -106,5 +135,5 @@
     };
   }
 
-  return { devices, dateLabel, zoneLabel, start, last, preview, outage, recovery, time, display, buildView, csv, calcCosts };
+  return { devices, dateLabel, zoneLabel, start, last, preview, outage, recovery, time, display, buildView, manualView, csv, calcCosts };
 });

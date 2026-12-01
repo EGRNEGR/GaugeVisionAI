@@ -14,9 +14,10 @@ import threading
 import time
 
 from playwright.sync_api import expect, sync_playwright
+from serve import PreviewHandler
 
 
-class QuietHandler(http.server.SimpleHTTPRequestHandler):
+class QuietHandler(PreviewHandler):
     def log_message(self, *_):
         pass
 
@@ -28,6 +29,7 @@ WIDTHS = [(360, 800), (390, 844), (768, 1024), (1440, 900), (1920, 1080)]
 SECTIONS = {
     "shift": "#compare", "demo": "#demo", "release": "#evolution",
     "safety": "#reliability", "cost": "#economy", "notebook": "#notebook", "pilot": "#pilot",
+    "shield": "#shield", "archive": "#archive",
 }
 
 
@@ -113,7 +115,12 @@ def compare_table_to_csv(page, records):
     dom = page.locator("#reading-rows tr").evaluate_all(
         "(rows) => rows.map(row => [...row.cells].map(cell => cell.textContent))"
     )
-    assert dom == [[row[0][11:16], row[1], f"{row[2]} {row[3]}", row[4]] for row in records]
+    expected = []
+    for row in records:
+        clock = row[0].split("T", 1)[1].split("+", 1)[0]
+        time_label = clock.replace(".", ",") if "." in clock else clock[:5]
+        expected.append([time_label, row[1], f"{row[2]} {row[3]}", row[4]])
+    assert dom == expected, (dom, expected)
     assert page.locator("#chart-lines circle[data-step]").count() == len(records)
 
 
@@ -160,8 +167,8 @@ def interactive(browser, url):
     contrast = visual_accessibility(page)
     if "tilda/emulation" in url:
         assert page.locator("#outside-vibe").evaluate("(el) => getComputedStyle(el).color") == "rgb(235, 23, 0)"
-        assert page.locator("[data-record-type='1370']").count() == 5
-        assert page.locator("video,iframe").count() == 0
+        assert page.locator("[data-record-type='1370']").count() == 7
+        assert page.locator("video[src],iframe").count() == 0
     page.locator(".camera-trigger").click()
     start_rotation = page.locator("#dial-needle").evaluate("(el) => el.style.transform")
     page.wait_for_timeout(1050)
@@ -217,10 +224,13 @@ def interactive(browser, url):
     expect(page.locator("#chart-lines circle[data-step]")).to_have_count(1)
     select.select_option("delivery")
     expect(page.locator(".sample-status")).to_have_text("Свежее показание")
+    expect(page.locator(".queue-strip")).to_have_attribute("data-flow", "queued")
+    expect(page.locator("[data-queued]")).to_have_text("3 в очереди")
     expect(page.locator("[data-bind=delivery]")).to_have_text("В очереди: 3")
     expect(page.locator(".sample-time > span")).to_have_text("16:00")
     page.locator("[data-recover]").click()
     expect(page.locator("[data-bind=delivery]")).to_have_text("Дослано: 3")
+    expect(page.locator(".queue-strip")).to_have_attribute("data-flow", "forwarded")
     assert page.locator("#chart-lines .chart-path").get_attribute("d").count("M") == 1
     page.locator("#engineering summary").click()
     ignition = page.get_by_alt_text(re.compile("Ignition Perspective"))
@@ -267,6 +277,10 @@ def interactive(browser, url):
     funding.press("End")
     expect(result).to_have_text("Работы на 400 тыс. ₽. Остаток 50 тыс. ₽.")
     expect(page.locator('#notebook-budget [data-chosen=true]')).to_have_count(4)
+    with page.expect_download() as plan:
+        page.locator("#plan-download").click()
+    plan_text = Path(plan.value.path()).read_text(encoding="utf-8")
+    assert "Всего по плану: 400 тыс. ₽" in plan_text and "Резервная линия" in plan_text
     page.get_by_role("navigation", name="Листы инженерного журнала").get_by_text("Протоколы стенда").click()
     expect(page.locator("#notebook-protocol")).to_have_attribute("open", "")
     expect(page.locator("#notebook-protocol")).to_contain_text("19 из 19")
@@ -314,6 +328,153 @@ def interactive(browser, url):
             "keyboard_reduced_motion": "PASS", "console_and_http": "PASS", "contrast_ratios": contrast}
 
 
+def showcase(browser, url, *, capture=False):
+    results = {}
+    for width, height in ((1440, 900), (390, 844)):
+        mobile = width == 390
+        page = browser.new_page(viewport={"width": width, "height": height}, has_touch=mobile, is_mobile=mobile)
+        page.set_default_timeout(12000)
+        faults = monitor(page)
+        video_requests = []
+        page.on("request", lambda request: video_requests.append(request.url) if ".mp4" in request.url else None)
+        page.goto(url, wait_until="load")
+        expect(page.locator("#gv30")).to_have_attribute("data-scenes-ready", "true")
+        film = page.locator(".shift-film")
+        film.scroll_into_view_if_needed()
+        assert not video_requests
+        film.locator("[data-film-still='1']").click()
+        expect(film.locator(".shift-poster").nth(1)).to_be_visible()
+        film.locator("[data-film-still='0']").click()
+        if capture:
+            film.screenshot(path=SCREENS / f"full-film-{width}.png", animations="disabled")
+        film.locator("[data-watch]").click()
+        video = film.locator("video")
+        page.wait_for_function("(v) => v.currentTime > .1 && v.readyState >= 2", arg=video.element_handle(), timeout=20000)
+        duration = video.evaluate("(v) => v.duration")
+        assert 9 <= duration <= 11, duration
+        assert (".scrub-m.mp4" if mobile else ".scrub.mp4") in video.get_attribute("src")
+        timeline = film.get_by_role("slider", name="Кадр ролика")
+        timeline.press("End")
+        page.wait_for_function("(v) => v.currentTime >= v.duration - .2", arg=video.element_handle(), timeout=20000)
+        expect(film.locator("[data-film-caption]")).to_contain_text("Камера")
+        film.locator("[data-scrub-scroll]").click()
+        expect(film).to_have_class(re.compile("is-scrubbing"))
+        page.wait_for_function("(v) => v.currentTime < 2", arg=video.element_handle())
+        before_scroll = page.evaluate("scrollY")
+        if mobile:
+            touch = page.context.new_cdp_session(page)
+            touch.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": 180, "y": 630}]})
+            for y in range(600, 389, -30):
+                touch.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": 180, "y": y}]})
+            touch.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+        else:
+            page.mouse.move(10, 300)
+            page.mouse.wheel(0, 220)
+        page.wait_for_function("(before) => scrollY > before + 50", arg=before_scroll, timeout=5000)
+        page.wait_for_function("(v) => v.currentTime > 1", arg=video.element_handle())
+        if capture:
+            film.locator(".shift-film-frame").screenshot(path=SCREENS / f"full-film-scroll-{width}.png", animations="disabled")
+        film.locator("[data-stop-scrub]").click()
+        expect(film).not_to_have_class(re.compile("is-scrubbing"))
+        expect(video).to_be_hidden()
+
+        shield = page.locator("#shield")
+        point = shield.locator("#shield-point")
+        if mobile:
+            point.select_option("6")
+        else:
+            shield.get_by_role("button", name="Показание PI-107", exact=True).click()
+        expect(shield.locator("#shield-reading")).to_contain_text("200,53 °C")
+        shield.locator("#shield-count").select_option("16")
+        expect(shield.locator("[data-shield='valid']")).to_have_text("47,9%")
+        expect(shield.locator(".shield-limit")).to_be_visible()
+        expect(point).to_be_hidden()
+        shield.locator("#shield-count").select_option("4")
+        expect(shield.locator("[data-shield='median']")).to_have_text("1,34%")
+        shield.locator("#shield-count").select_option("8")
+        expect(point).to_be_visible()
+        if capture:
+            page.wait_for_function("(i) => i.complete && i.naturalWidth > 0", arg=shield.locator("img").element_handle())
+            shield.screenshot(path=SCREENS / f"full-shield-{width}.png", animations="disabled")
+        page.locator("[data-reveal-forecast]").click()
+        expect(page.locator("#forecast-model")).to_be_visible()
+        if capture:
+            page.locator("#notebook-forecast").screenshot(path=SCREENS / f"full-forecast-{width}.png", animations="disabled")
+        archive = page.locator("#archive")
+        archive.locator("[data-edition='1']").click()
+        leaf = archive.locator("[data-edition-leaf='1']")
+        expect(leaf).to_be_visible()
+        page.wait_for_function("(i) => i.complete && i.naturalWidth > 0", arg=leaf.locator("img").element_handle())
+        archive.locator("#dispatch-evidence summary").click()
+        for image in archive.locator("#dispatch-evidence img").all():
+            page.wait_for_function("(i) => i.complete && i.naturalWidth > 0", arg=image.element_handle())
+        if capture:
+            archive.screenshot(path=SCREENS / f"full-archive-{width}.png", animations="disabled")
+        assert page.evaluate("document.documentElement.scrollWidth - innerWidth") == 0
+        assert not faults, faults
+        results[str(width)] = {"film_seconds": round(duration, 2), "shield_and_archive": "PASS", "animated_forecast": "PASS",
+                               "scroll_scrub": "PASS"}
+        page.close()
+    return results
+
+
+def manual_dial(browser, url, *, capture=False):
+    results = {}
+    for width, height in ((1440, 900), (390, 844)):
+        mobile = width == 390
+        page = browser.new_page(viewport={"width": width, "height": height}, has_touch=mobile, is_mobile=mobile, accept_downloads=True)
+        faults = monitor(page)
+        page.goto(url, wait_until="load")
+        dial = page.locator(".dial")
+        dial.scroll_into_view_if_needed()
+        positions = dial.evaluate("""svg => [[166,70],[230,88]].map(([x,y]) => {
+            const p=new DOMPoint(x,y).matrixTransform(svg.getScreenCTM());return {x:p.x,y:p.y};
+        })""")
+        start, end = positions
+        if mobile:
+            session = page.context.new_cdp_session(page)
+            session.send("Input.dispatchTouchEvent", {"type":"touchStart", "touchPoints":[start]})
+            session.send("Input.dispatchTouchEvent", {"type":"touchMove", "touchPoints":[end]})
+        else:
+            page.mouse.move(start["x"], start["y"])
+            page.mouse.down()
+            page.mouse.move(end["x"], end["y"], steps=4)
+        reading = page.locator(".hero-entry [data-bind=value]")
+        end_value = re.compile(r"6,(6[5-9]|7[0-5])")
+        expect(reading).to_have_text(end_value)
+        if mobile:
+            session.send("Input.dispatchTouchEvent", {"type":"touchEnd", "touchPoints":[]})
+        else:
+            page.mouse.up()
+        expect(page.locator("#cover-ledger tbody tr:last-child")).to_contain_text(end_value)
+        expect(page.locator("#demo-period")).to_have_value("manual")
+
+        slider = page.locator("#dial-input")
+        slider.press("End")
+        expect(reading).to_have_text("10,00")
+        expect(page.locator(".sample-status")).to_have_text("Проба не записана")
+        expect(page.locator("#cover-ledger tbody tr:last-child")).not_to_contain_text("10,00")
+        page.locator("#dial-record").click()
+        expect(page.locator("#cover-ledger tbody tr:last-child")).to_contain_text("10,00 МПа")
+        expect(page.locator(".sample-status")).to_have_text("Проба записана")
+        if capture:
+            page.locator(".hero-grid").screenshot(path=SCREENS / f"full-manual-{width}.png", animations="disabled")
+        with page.expect_download() as downloaded:
+            page.locator("#csv-download").click()
+        assert downloaded.value.suggested_filename.endswith("-manual.csv")
+        records = list(csv.reader(io.StringIO(Path(downloaded.value.path()).read_text(encoding="utf-8-sig")), delimiter=";"))[1:]
+        assert records[-1][1:4] == ["МН-01", "10,00", "МПа"], records
+        compare_table_to_csv(page, records)
+        page.locator("[data-finish]").click()
+        expect(page.locator("#demo-period")).to_have_value("shift")
+        page.locator("#demo-period").select_option("manual")
+        expect(reading).to_have_text("10,00")
+        assert not faults, faults
+        results[str(width)] = {"drag": "PASS", "records_exported": len(records), "keyboard": "PASS"}
+        page.close()
+    return results
+
+
 def file_bundle(browser):
     page = browser.new_page(viewport={"width": 320, "height": 800}, accept_downloads=True)
     faults = monitor(page)
@@ -329,6 +490,12 @@ def file_bundle(browser):
     with page.expect_download() as card:
         page.locator("[data-pilot-brief]").click()
     assert "пилот" in Path(card.value.path()).read_text(encoding="utf-8").lower()
+    film = page.locator(".shift-film")
+    film.locator("[data-watch]").click()
+    video = film.locator("video")
+    page.wait_for_function("(v) => v.currentTime > .1 && v.readyState >= 2", arg=video.element_handle(), timeout=15000)
+    assert video.get_attribute("src").endswith("shift.scrub-m.mp4")
+    assert not faults, faults
     page.close()
     return "PASS"
 
@@ -408,7 +575,7 @@ def profile(browser, base):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--phase", choices=("vertical", "pass1", "product", "final", "editorial", "polish", "tilda", "cdn"), default="final")
+    parser.add_argument("--phase", choices=("vertical", "pass1", "product", "final", "editorial", "polish", "showcase", "tilda", "cdn"), default="final")
     parser.add_argument("--capture-only", action="store_true", help="Update the screenshots for this phase")
     args = parser.parse_args()
     SCREENS.mkdir(exist_ok=True)
@@ -421,13 +588,14 @@ def main():
         "final": "/reports/landing-v3/dist/web/index.html",
         "editorial": "/reports/landing-v3/dist/web/index.html",
         "polish": "/reports/landing-v3/dist/web/index.html",
+        "showcase": "/reports/landing-v3/dist/web/index.html",
     }
     url = base + routes.get(args.phase, "/site/v6/index.html")
     data = {}
     with sync_playwright() as pw:
         browser = pw.chromium.launch(timeout=15000)
         data["browser"] = browser.version
-        prefixes = {"final": "after", "editorial": "journal", "polish": "paper", "pass1": "pass1"}
+        prefixes = {"final": "after", "editorial": "journal", "polish": "paper", "showcase": "full", "pass1": "pass1"}
         if args.phase in prefixes:
             data["viewports"] = screenshots(browser, url, prefixes[args.phase])
         if args.capture_only:
@@ -437,11 +605,14 @@ def main():
             data["touch" if mobile else "desktop"] = timed_route(
                 browser, url, mobile, variant="full" if not mobile and args.phase == "final" else args.phase
             )
-        if args.phase in {"product", "final", "editorial", "polish", "tilda", "cdn"}:
+        if args.phase in {"product", "final", "editorial", "polish", "showcase", "tilda", "cdn"}:
             data["checks"] = interactive(browser, url)
-        if args.phase in {"final", "editorial"}:
+        if args.phase in {"showcase", "tilda", "cdn"}:
+            data["manual_dial"] = manual_dial(browser, url, capture=args.phase == "showcase")
+            data["showcase"] = showcase(browser, url, capture=args.phase == "showcase")
+        if args.phase in {"final", "editorial", "showcase"}:
             data["profile"] = profile(browser, base)
-        if args.phase in {"final", "editorial", "polish"}:
+        if args.phase in {"final", "editorial", "polish", "showcase"}:
             data["offline_file_bundle"] = file_bundle(browser)
     server.shutdown()
     (REPORT / f"qa-{args.phase}.json").write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

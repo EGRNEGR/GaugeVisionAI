@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/landing-30.css">
   <link rel="stylesheet" href="css/landing-30-notebook.css">
+  <link rel="stylesheet" href="css/landing-30-scenes.css">
 </head>
 <body class="gv30-page" data-legacy-showcase="executive-31.html">
   <div class="gv30" id="gv30">
@@ -63,6 +64,16 @@
                 <circle cx="166" cy="150" r="8" class="dial-hub"/><circle cx="166" cy="150" r="3" class="dial-pin"/>
               </svg>
               <div class="camera-foot"><span>Демонстрационные данные</span><button type="button" class="camera-trigger" data-play>Запустить стрелку <span aria-hidden="true">▶</span></button></div>
+              <div id="dial-input-mount">
+                <!-- gv-insert:dial -->
+                <div class="dial-actions">
+                  <p id="dial-help">Перетащите стрелку или задайте показание ползунком.</p>
+                  <input id="dial-input" type="range" min="0" max="10" step=".01" value="4.82" aria-label="Положение стрелки манометра" aria-describedby="dial-help">
+                  <span class="dial-angle" data-bind="angle">175,1°</span>
+                  <button type="button" id="dial-record">Записать</button>
+                </div>
+                <!-- /gv-insert:dial -->
+              </div>
             </figure>
             <div class="hero-entry" aria-label="Отсчёт в журнале">
               <div><span>Время отсчёта</span><strong data-bind="sample-time">13:00</strong></div>
@@ -90,6 +101,31 @@
           <div class="section-intro shift-intro">
             <h2 id="shift-title">Между двумя <span>обходами</span></h2>
             <p>Если стрелка пошла вверх в середине смены, в журнале обхода это появится при следующем осмотре. Камера добавляет историю между записями.</p>
+          </div>
+          <div id="film-mount">
+            <!-- gv-insert:film -->
+            <figure class="shift-film" data-film-desktop="assets/showcase-30/shift.scrub.mp4" data-film-mobile="assets/showcase-30/shift.scrub-m.mp4">
+              <div class="film-run"><div class="shift-film-frame">
+                <img class="shift-poster" src="assets/showcase-30/shift-before.jpg" width="1280" height="720" loading="lazy" decoding="async" alt="Обходчик записывает показание манометра в журнал">
+                <img class="shift-poster" src="assets/showcase-30/shift-after.jpg" width="1280" height="720" loading="lazy" decoding="async" alt="Камера закреплена на поручне и направлена к манометру" hidden>
+                <video playsinline controls muted preload="none" aria-label="Обходчик, журнал и камера у манометра" hidden></video>
+                <button type="button" class="shift-watch" data-watch><span aria-hidden="true"></span>Смотреть ролик <small>10 с</small></button>
+                <button type="button" class="shift-watch" data-stop-scrub hidden>Завершить прокрутку</button>
+              </div></div>
+              <figcaption class="shift-film-caption">
+                <span data-film-caption>Обходчик записывает показание вручную</span>
+                <span>Иллюстрация · Gemini</span>
+              </figcaption>
+              <div class="shift-film-tools">
+                <div class="scene-switch" role="group" aria-label="Первый и последний кадры">
+                  <button type="button" data-film-still="0" aria-pressed="true">Ручная запись</button><button type="button" data-film-still="1" aria-pressed="false">Камера у прибора</button>
+                  <button type="button" data-scrub-scroll>Листать прокруткой</button>
+                </div>
+                <label class="film-scrubber" hidden>Кадр ролика <input type="range" min="0" max="10" step=".1" value="0" aria-label="Кадр ролика"></label>
+                <span class="film-status" role="status"></span>
+              </div>
+            </figure>
+            <!-- /gv-insert:film -->
           </div>
           <figure class="shift-ledger">
             <figcaption><span>Условная смена · МН-01</span><span>Пример данных и расписания</span></figcaption>
@@ -121,7 +157,7 @@
             <div class="console-mast"><strong>Лист показаний</strong><span>Демонстрационные данные</span></div>
             <div class="console-controls">
               <label>Прибор <select id="demo-device"><option value="pressure">МН-01 · Давление подачи</option><option value="return">МН-02 · Давление возврата</option><option value="temperature">ТМ-01 · Температура масла</option></select></label>
-              <label>Период <select id="demo-period"><option value="shift">Вся модельная смена</option><option value="recent">Последние 3 часа</option><option value="empty">06:00–07:00 · до смены</option></select></label>
+              <label>Период <select id="demo-period"><option value="shift">Вся модельная смена</option><option value="recent">Последние 3 часа</option><option value="empty">06:00–07:00 · до смены</option><option value="manual" hidden disabled>Ручной журнал</option></select></label>
               <div class="play-actions"><button type="button" class="console-primary" data-play>Воспроизвести смену</button><button type="button" class="console-link" data-finish>Сразу к итогу</button></div>
             </div>
             <div class="console-body">
@@ -159,6 +195,15 @@
                 <label>Состояние каналов <select id="demo-scenario"><option value="normal">Штатная смена</option><option value="camera">Камера перестала давать кадры</option><option value="missing">Первый кадр не поступил</option><option value="delivery">MQTT-брокер недоступен</option></select></label>
                 <p id="scenario-note">У камеры и доставки MQTT разные состояния. Выберите отказ, чтобы увидеть его в журнале.</p>
                 <button type="button" class="console-primary" data-recover disabled>Восстановить связь</button>
+                <div id="queue-mount">
+                  <!-- gv-insert:queue -->
+                  <ol class="queue-strip" hidden>
+                    <li>Камера <small>Отсчёты поступают</small></li>
+                    <li>Локальная очередь <small data-queued>0 сообщений</small></li>
+                    <li>MQTT-брокер <small data-broker>Связь есть</small></li>
+                  </ol>
+                  <!-- /gv-insert:queue -->
+                </div>
               </div>
             </details>
             <p class="sr-only" id="demo-announcement" role="status"></p>
@@ -167,6 +212,50 @@
           <a class="inline-next text-link" href="#pilot">От демонстрации к пилоту <span aria-hidden="true">↘</span></a>
         </div>
       </section>
+
+      <div id="shield-mount">
+        <!-- gv-insert:shield -->
+        <section class="section shield-section" id="shield" aria-labelledby="shield-title">
+          <div class="shell">
+            <div class="section-intro">
+              <h2 id="shield-title">Щит в одном кадре</h2>
+              <p>Одна камера может видеть сразу несколько читаемых шкал. На стенде каждому прибору присвоен код, и по каждой точке ведётся отдельный ряд измерений.</p>
+            </div>
+            <div class="shield-layout">
+              <figure class="shield-figure">
+                <div class="shield-frame">
+                  <img id="shield-image" src="assets/showcase-30/mg-08.jpg" width="1280" height="720" loading="lazy" decoding="async" alt="Синтетический щит из восьми приборов с разметкой распознавания">
+                  <div class="shield-pins" aria-label="Приборы на кадре"></div>
+                </div>
+                <figcaption>Синтетический кадр. Рамки и значения получены при испытании конвейера.</figcaption>
+              </figure>
+              <div class="shield-sheet">
+                <label class="scene-label">Приборов на кадре
+                  <select id="shield-count">
+                    <option value="1" data-image="assets/showcase-30/mg-01.jpg">1</option>
+                    <option value="2" data-image="assets/showcase-30/mg-02.jpg">2</option>
+                    <option value="4" data-image="assets/showcase-30/mg-04.jpg">4</option>
+                    <option value="8" data-image="assets/showcase-30/mg-08.jpg" selected>8</option>
+                    <option value="16" data-image="assets/showcase-30/mg-16.jpg">16</option>
+                  </select>
+                </label>
+                <div class="shield-reading">
+                  <label class="scene-label">Точка на кадре <select id="shield-point" aria-describedby="shield-reading"></select></label>
+                  <p id="shield-reading" role="status"><span>PI-101</span> <strong>10,25 МПа</strong></p>
+                </div>
+                <dl class="shield-results">
+                  <div><dt>Средняя ошибка · синтетика</dt><dd data-shield="synthetic">0,36%</dd></div>
+                  <div><dt>Годные отсчёты · мозаики MeterFL</dt><dd data-shield="valid">85,4%</dd></div>
+                  <div><dt>Медианная ошибка шкалы · мозаики</dt><dd data-shield="median">1,08%</dd></div>
+                </dl>
+                <p class="shield-limit" hidden>При 16 приборах на мозаиках осталось 47,9% годных отсчётов. Допустимое число приборов проверяют на конкретном щите.</p>
+                <a class="text-link" href="https://github.com/EGRNEGR/GaugeVisionAI/blob/v3.0.0/reports/next_generation/MULTI_GAUGE_VALIDATION.md">Как проверяли распознавание</a>
+              </div>
+            </div>
+          </div>
+        </section>
+        <!-- /gv-insert:shield -->
+      </div>
 
       <section class="section release-section" id="evolution" aria-labelledby="release-title">
         <div class="shell">
@@ -177,9 +266,9 @@
           <div class="release-layout">
             <div class="release-ledger">
               <div class="release-label" aria-hidden="true"><span>Возможность в 2.0</span><span>Изменение или проверка в 3.0</span></div>
-              <article class="release-row" id="multigauge">
+              <article class="release-row">
                 <h3>Несколько приборов с камеры</h3><p class="release-before"><span class="mobile-label">2.0 · </span>Одна настроенная точка на канал.</p>
-                <p><span class="mobile-label">3.0 · </span>Один кадр может дать отдельную историю для нескольких читаемых шкал. Обзор и качество отсчётов проверим на вашем участке. <a href="https://github.com/EGRNEGR/GaugeVisionAI/blob/v3.0.0/reports/next_generation/MULTI_GAUGE_VALIDATION.md">Испытания щита</a></p>
+                <p><span class="mobile-label">3.0 · </span>Один кадр может дать отдельную историю для нескольких читаемых шкал. Обзор и качество отсчётов проверим на вашем участке. <a href="#shield">Посмотреть кадры испытаний</a></p>
               </article>
               <article class="release-row" id="scada">
                 <h3>Показания в диспетчерской</h3><p class="release-before"><span class="mobile-label">2.0 · </span>Базовый шлюз Modbus TCP.</p>
@@ -257,6 +346,34 @@
         </div>
       </section>
 
+      <div id="integration-mount">
+        <!-- gv-insert:integration -->
+        <section class="section integration-section" id="integration-scene" aria-labelledby="integration-title">
+          <div class="shell">
+            <div class="section-intro">
+              <h2 id="integration-title">Из кадра в диспетчерскую</h2>
+              <p>Показания стрелочных приборов могут появиться на действующем экране станции после проверки канала и согласования карты сигналов.</p>
+            </div>
+            <ol class="integration-trace" aria-label="Путь показания на стенде">
+              <li>Камера<small>Кадр со шкалой</small></li>
+              <li>GaugeVision<small>Показание и признак свежести</small></li>
+              <li>Modbus TCP<small>Передача для чтения</small></li>
+              <li>Ignition<small>Архив и экран смены</small></li>
+            </ol>
+            <div class="integration-evidence">
+              <div><h3>Что подтвердили на стенде</h3><p>Ignition 8.3.10 записала данные восьми приборов синтетического щита в Tag Historian. В свободном слоте SCADA отобразила «Нет данных».</p>
+                <p>После остановки сервера потеря связи стала видна через 0,4 с. Связь восстановилась через 15,2 с, из которых 0,1 с прошло после готовности сервера.</p>
+                <a class="text-link" href="https://github.com/EGRNEGR/GaugeVisionAI/blob/v3.0.0/reports/final_integration/SCADA_REVALIDATION_REPORT.md">Отчёт повторной проверки SCADA</a>
+              </div>
+              <div><h3>Условия подключения</h3><p>Стенд работал на одном узле с пробной лицензией. Обмен проверяли по Modbus TCP. Список разрешённых клиентов и карту сигналов нужно согласовать со станцией.</p>
+                <a class="text-link" href="#engineering">Открыть стендовый экран и отчёты</a>
+              </div>
+            </div>
+          </div>
+        </section>
+        <!-- /gv-insert:integration -->
+      </div>
+
       <section class="section economy-section" id="economy" aria-labelledby="economy-title">
         <div class="shell">
           <span id="economics" class="anchor-alias" aria-hidden="true"></span>
@@ -329,6 +446,20 @@
                     <text x="315" y="21" text-anchor="end" class="eta-obs-label">12,70 · факт на стенде</text>
                     <text x="375" y="98" text-anchor="end" class="eta-est-label">13,18 · оценка модели</text>
                   </svg>
+                  <button class="scene-action" type="button" data-reveal-forecast aria-controls="forecast-model" aria-expanded="false">Построить прогноз</button>
+                  <div id="forecast-model" hidden>
+                    <svg viewBox="0 0 400 140" role="img" aria-labelledby="forecast-model-label">
+                      <title id="forecast-model-label">Расчётное продолжение тренда PI-102 до уставки 1,408 МПа. Интервал времени пересечения от 12,01 до 14,59 мин.</title>
+                      <path class="eta-axis" d="M37 18v91h344M37 44h344M37 77h344"/>
+                      <path class="forecast-target" d="M37 34h344"/>
+                      <rect class="forecast-margin" x="306.7" y="102" width="44.8" height="7"/>
+                      <path class="forecast-observed" d="M46 104.5 98 91"/>
+                      <path class="forecast-estimated" d="M98 91 376 21.8"/>
+                      <circle cx="327" cy="34" r="4" class="eta-estimate"/>
+                      <g class="eta-label"><text x="46" y="126">−3</text><text x="98" y="126">0</text><text x="237" y="126">8</text><text x="376" y="126" text-anchor="end">16 мин</text></g>
+                    </svg>
+                    <p class="fine">PI-102 · уставка 1,408 МПа. Интервал времени пересечения 12,01–14,59 мин. Тренд восстановлен по параметрам прогона.</p>
+                  </div>
                 </figure>
                 <div class="notebook-note">
                   <h3>Время на проверку</h3>
@@ -349,6 +480,7 @@
                   <table aria-label="Модельные работы по замене"><thead><tr><th scope="col">Работа</th><th scope="col">тыс. ₽</th><th scope="col">Решение</th></tr></thead>
                     <tbody><tr data-work="P1"><td>Подача</td><td>100</td><td>В плане</td></tr><tr data-work="P2"><td>Возврат</td><td>85</td><td>В плане</td></tr><tr data-work="T1"><td>Температура масла</td><td>65</td><td>В плане</td></tr><tr data-work="P3"><td>Резервная линия</td><td>150</td><td>В резерве</td></tr></tbody>
                   </table>
+                  <button class="scene-action" type="button" id="plan-download">Скачать черновик плана</button>
                 </div>
                 <div class="notebook-note">
                   <h3>Что входит в план</h3>
@@ -367,9 +499,55 @@
                 <div><dt>Перед пилотом</dt><dd>Проверить масштаб, читаемость и точность на реальных приборах, целевой сервер, сеть и регламенты площадки. <a href="https://github.com/EGRNEGR/GaugeVisionAI/blob/v3.0.0/reports/final_integration/KNOWN_LIMITATIONS.md">Ограничения</a></dd></div>
               </dl>
             </details>
+            <details class="notebook-leaf" id="notebook-readiness">
+              <summary>Готовность к показу, пилоту и эксплуатации</summary>
+              <dl class="notebook-register">
+                <div><dt>Показ и прототип</dt><dd>Готовы по итогам стендовой приёмки. Автономный запуск и работа пульта проверены.</dd></div>
+                <div><dt>Лабораторная интеграция</dt><dd>Готова с ограничениями. Ignition проверена на одном узле с пробной лицензией.</dd></div>
+                <div><dt>Пилот</dt><dd>Условная готовность. Нужны полевая сверка, целевое оборудование и согласование сети.</dd></div>
+                <div><dt>Промышленная эксплуатация</dt><dd>В 3.0 готовность не подтверждена. Нужны полевые данные и длительный прогон на целевом сервере. <a href="https://github.com/EGRNEGR/GaugeVisionAI/blob/v3.0.0/reports/final_integration/FINAL_ACCEPTANCE_REPORT.md">Итоговая приёмка</a></dd></div>
+              </dl>
+            </details>
           </div>
         </section>
         <!-- /gv-insert:notebook -->
+      </div>
+
+      <div id="archive-mount">
+        <!-- gv-insert:archive -->
+        <section class="section archive-section" id="archive" aria-labelledby="archive-title">
+          <div class="shell">
+            <div class="section-intro">
+              <h2 id="archive-title">Как менялся пульт</h2>
+              <p>Снимки действующих интерфейсов от считывания одной шкалы до диспетчеризации и планирования работ в 3.0.</p>
+            </div>
+            <div class="scene-switch archive-switch" role="group" aria-label="Версии пульта">
+              <button type="button" data-edition="1" aria-pressed="false">1.0 · Показание</button>
+              <button type="button" data-edition="2" aria-pressed="false">2.0 · Мониторинг</button>
+              <button type="button" data-edition="3" aria-pressed="true">3.0 · Диспетчеризация</button>
+            </div>
+            <figure class="archive-spread" data-edition-leaf="3">
+              <img src="assets/showcase-30/v3-monitor.jpg" width="1600" height="900" loading="lazy" decoding="async" alt="Пульт GaugeVision 3.0 с несколькими приборами">
+              <figcaption><strong>GaugeVision 3.0</strong><span>Щит приборов, оценка приближения к уставке и план работ при заданном бюджете.</span></figcaption>
+            </figure>
+            <figure class="archive-spread" data-edition-leaf="2" hidden>
+              <img data-scene-src="assets/showcase-30/v2-monitor.jpg" width="1600" height="900" decoding="async" alt="Вкладка мониторинга GaugeVision 2.0">
+              <figcaption><strong>GaugeVision 2.0</strong><span>Пульт смены, уставки, тренды, журнал событий и экспорт истории.</span></figcaption>
+            </figure>
+            <figure class="archive-spread" data-edition-leaf="1" hidden>
+              <img data-scene-src="assets/showcase-30/v1-dashboard.jpg" width="1600" height="1161" decoding="async" alt="Первый пульт GaugeVision с изображением стрелочного прибора">
+              <figcaption><strong>GaugeVision 1.0</strong><span>Кадр камеры с разметкой шкалы и рассчитанное показание прибора.</span></figcaption>
+            </figure>
+            <details class="paper-details" id="dispatch-evidence">
+              <summary>Диагностика, план и черновик задания · пульт 3.0</summary>
+              <div class="archive-workflow">
+                <figure><img data-scene-src="assets/showcase-30/hmi-dispatch.jpg" width="1600" height="900" decoding="async" alt="Вкладка диспетчеризации с оценкой состояния приборов и причинами отклонений"><figcaption>Скорость изменения, состояние прибора и подсказки для проверки оптики или процесса.</figcaption></figure>
+                <figure><img data-scene-src="assets/showcase-30/hmi-spec.jpg" width="1600" height="900" decoding="async" alt="Сформированный проект технического задания в пульте версии 3.0"><figcaption>Черновик ведомости и технического задания. Его проверяют и уточняют инженеры площадки.</figcaption></figure>
+              </div>
+            </details>
+          </div>
+        </section>
+        <!-- /gv-insert:archive -->
       </div>
 
       <section class="section pilot-section paper-rules" id="pilot" aria-labelledby="pilot-title">
@@ -412,5 +590,6 @@
   <script defer src="js/landing-30-data.js"></script>
   <script defer src="js/optimizer-core.js"></script>
   <script defer src="js/landing-30.js"></script>
+  <script defer src="js/landing-30-scenes.js"></script>
 </body>
 </html>
