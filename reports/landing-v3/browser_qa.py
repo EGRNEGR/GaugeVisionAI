@@ -335,50 +335,76 @@ def showcase(browser, url, *, capture=False):
         page = browser.new_page(viewport={"width": width, "height": height}, has_touch=mobile, is_mobile=mobile)
         page.set_default_timeout(12000)
         faults = monitor(page)
-        video_requests = []
-        page.on("request", lambda request: video_requests.append(request.url) if ".mp4" in request.url else None)
         page.goto(url, wait_until="load")
         expect(page.locator("#gv30")).to_have_attribute("data-scenes-ready", "true")
+        rail = page.get_by_role("navigation", name="Этапы сайта")
+        assert rail.locator("a").count() == 11
+        expect(rail.locator("a[aria-current]")).to_have_attribute("href", "#hero")
+        if mobile:
+            rail.get_by_role("button", name="Разделы").click()
+        rail.locator("a[href='#compare']").click()
+        assert page.evaluate("location.hash") == "#compare"
+        expect(rail.locator("a[aria-current]")).to_have_attribute("href", "#compare")
+
         film = page.locator(".shift-film")
-        film.scroll_into_view_if_needed()
-        assert not video_requests
-        film.locator("[data-film-still='1']").click()
-        expect(film.locator(".shift-poster").nth(1)).to_be_visible()
-        film.locator("[data-film-still='0']").click()
-        if capture:
-            film.screenshot(path=SCREENS / f"full-film-{width}.png", animations="disabled")
-        film.locator("[data-watch]").click()
-        video = film.locator("video")
-        page.wait_for_function("(v) => v.currentTime > .1 && v.readyState >= 2", arg=video.element_handle(), timeout=20000)
-        duration = video.evaluate("(v) => v.duration")
-        assert 9 <= duration <= 11, duration
-        assert (".scrub-m.mp4" if mobile else ".scrub.mp4") in video.get_attribute("src")
-        timeline = film.get_by_role("slider", name="Кадр ролика")
-        timeline.press("End")
-        page.wait_for_function("(v) => v.currentTime >= v.duration - .2", arg=video.element_handle(), timeout=20000)
-        expect(film.locator("[data-film-caption]")).to_contain_text("Камера")
-        film.locator("[data-scrub-scroll]").click()
+        run = film.locator(".film-run")
+        frame = film.locator(".shift-film-frame")
+        run.evaluate("(el) => el.scrollIntoView({block: 'start'})")
         expect(film).to_have_class(re.compile("is-scrubbing"))
-        page.wait_for_function("(v) => v.currentTime < 2", arg=video.element_handle())
+        video = film.locator("video")
+        page.wait_for_function("(v) => v.readyState >= 2 && v.currentTime < .1", arg=video.element_handle(), timeout=20000)
+        expect(film).to_have_class(re.compile("is-decoded"))
+        duration = video.evaluate("(v) => v.duration")
+        assert 9 <= duration <= 11
+        assert (".scrub-m.mp4" if mobile else ".scrub.mp4") in video.get_attribute("src")
+        assert video.evaluate("(v) => v.paused && !v.controls")
+        if capture:
+            page.screenshot(path=SCREENS / f"full-film-{width}.png", animations="disabled")
         before_scroll = page.evaluate("scrollY")
         if mobile:
             touch = page.context.new_cdp_session(page)
             touch.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": 180, "y": 630}]})
             for y in range(600, 389, -30):
                 touch.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": 180, "y": y}]})
+                page.wait_for_timeout(40)
+            page.wait_for_timeout(120)
             touch.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
         else:
             page.mouse.move(10, 300)
             page.mouse.wheel(0, 220)
         page.wait_for_function("(before) => scrollY > before + 50", arg=before_scroll, timeout=5000)
         page.wait_for_function("(v) => v.currentTime > 1", arg=video.element_handle())
+        assert abs(frame.bounding_box()["y"]) < 2, (width, frame.bounding_box(), run.bounding_box())
         if capture:
-            film.locator(".shift-film-frame").screenshot(path=SCREENS / f"full-film-scroll-{width}.png", animations="disabled")
-        film.locator("[data-stop-scrub]").click()
+            page.screenshot(path=SCREENS / f"full-film-scroll-{width}.png", animations="disabled")
+        run.evaluate("(el) => scrollBy(0, el.getBoundingClientRect().bottom - el.firstElementChild.clientHeight)")
+        page.wait_for_function("(v) => v.currentTime >= v.duration - .15", arg=video.element_handle())
+        expect(film.locator(".film-overlay")).to_contain_text("Стало")
+        expect(rail.locator("a[aria-current]")).to_have_attribute("href", "#compare")
+        if capture:
+            page.screenshot(path=SCREENS / f"full-film-camera-{width}.png", animations="disabled")
+        run.evaluate("(el) => el.scrollIntoView({block: 'start'})")
+        page.wait_for_function("(v) => v.currentTime < .1", arg=video.element_handle())
+        expect(film.locator(".film-overlay")).to_contain_text("Было")
+
+        page.emulate_media(reduced_motion="reduce")
         expect(film).not_to_have_class(re.compile("is-scrubbing"))
         expect(video).to_be_hidden()
+        film.locator("[data-film-still='1']").click()
+        expect(film.locator(".shift-poster-after")).to_be_visible()
+        expect(film.locator("[data-film-caption]")).to_contain_text("Камера")
+        if capture:
+            frame.screenshot(path=SCREENS / f"full-film-reduced-{width}.png", animations="disabled")
+        if mobile:
+            rail.get_by_role("button", name="Разделы").click()
+        rail.locator("a[href='#pilot']").click()
+        assert page.evaluate("location.hash") == "#pilot"
+        expect(rail.locator("a[aria-current]")).to_have_attribute("href", "#pilot")
 
         shield = page.locator("#shield")
+        shield.evaluate("(el) => el.scrollIntoView({block: 'start'})")
+        expect(rail.locator("a[aria-current]")).to_have_attribute("href", "#shield")
+        assert page.evaluate("location.hash") == "#pilot"
         point = shield.locator("#shield-point")
         if mobile:
             point.select_option("6")
@@ -415,6 +441,18 @@ def showcase(browser, url, *, capture=False):
         results[str(width)] = {"film_seconds": round(duration, 2), "shield_and_archive": "PASS", "animated_forecast": "PASS",
                                "scroll_scrub": "PASS"}
         page.close()
+    fallback = browser.new_page(viewport={"width": 1440, "height": 900})
+    fallback.route("**/*.mp4", lambda route: route.abort())
+    fallback.goto(url)
+    run = fallback.locator(".film-run")
+    run.evaluate("(el) => el.scrollIntoView({block: 'start'})")
+    fallback.wait_for_function("(v) => Boolean(v.error)", arg=run.locator("video").element_handle())
+    expect(run.locator("video")).to_be_hidden()
+    run.evaluate("(el) => scrollBy(0, el.getBoundingClientRect().bottom - el.firstElementChild.clientHeight)")
+    expect(run.locator(".shift-poster-after")).to_have_css("opacity", "1")
+    fallback.wait_for_function("(i) => i.complete && i.naturalWidth > 0", arg=run.locator(".shift-poster-after").element_handle())
+    fallback.close()
+    results["film_poster_fallback"] = "PASS"
     return results
 
 
@@ -491,7 +529,8 @@ def file_bundle(browser):
         page.locator("[data-pilot-brief]").click()
     assert "пилот" in Path(card.value.path()).read_text(encoding="utf-8").lower()
     film = page.locator(".shift-film")
-    film.locator("[data-watch]").click()
+    film.locator(".film-run").evaluate("(el) => el.scrollIntoView({block: 'start'})")
+    page.mouse.wheel(0, 100)
     video = film.locator("video")
     page.wait_for_function("(v) => v.currentTime > .1 && v.readyState >= 2", arg=video.element_handle(), timeout=15000)
     assert video.get_attribute("src").endswith("shift.scrub-m.mp4")

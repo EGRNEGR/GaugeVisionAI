@@ -143,8 +143,9 @@ function blocks(assetUrls) {
       return '';
     }
   );
-  const groups = [['cover', 'notebook', 'dial'], ['film', 'shield', 'archive', 'queue', 'integration']];
-  if (inserts.size !== 8 || groups.flat().some(name => !inserts.has(name))) throw new Error('Missing journal or scene inserts');
+  const groups = [['cover', 'notebook', 'dial'], ['rail', 'film', 'shield', 'archive', 'queue', 'integration']];
+  const names = groups.flat();
+  if (inserts.size !== names.length || names.some(name => !inserts.has(name))) throw new Error('Missing journal or scene inserts');
   const templates = i => groups[i].map(name => inserts.get(name)).join('\n');
   return [
     ['01-style.html', '<style>\n' + stylesheet.trim() + '\n</style>'],

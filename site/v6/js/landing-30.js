@@ -7,7 +7,7 @@
   for (const [part, targetId] of [
     ['cover', 'cover-ledger'], ['notebook', 'notebook-mount'], ['film', 'film-mount'],
     ['shield', 'shield-mount'], ['archive', 'archive-mount'], ['queue', 'queue-mount'],
-    ['integration', 'integration-mount'], ['dial', 'dial-input-mount']
+    ['integration', 'integration-mount'], ['dial', 'dial-input-mount'], ['rail', 'section-rail-mount']
   ]) {
     const insert = document.querySelector('template[data-gv-insert="' + part + '"]');
     const target = page.querySelector('#' + targetId);

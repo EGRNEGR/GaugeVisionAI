@@ -5,141 +5,142 @@
   if (!page?.dataset.ready || page.dataset.scenesReady) return;
   page.dataset.scenesReady = 'true';
 
-  const film = page.querySelector('.shift-film');
-  if (film) {
-    const video = film.querySelector('video');
-    const posters = [...film.querySelectorAll('.shift-poster')];
-    const stills = [...film.querySelectorAll('[data-film-still]')];
-    const watch = film.querySelector('[data-watch]');
-    const scrollMode = film.querySelector('[data-scrub-scroll]');
-    const stopScrub = film.querySelector('[data-stop-scrub]');
-    const run = film.querySelector('.film-run');
-    const caption = film.querySelector('[data-film-caption]');
-    const scrubber = film.querySelector('.film-scrubber');
-    const range = scrubber.querySelector('input');
-    const status = film.querySelector('.film-status');
-    const labels = ['Обходчик записывает показание вручную', 'Камера считывает шкалу на установленном приборе'];
-    let seeking = false;
-    let mediaFailed = false;
-    let scrollFrame = 0;
-    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    scrollMode.hidden = motion.matches;
-
-    function showVideo() {
-      mediaFailed = false;
-      status.textContent = '';
-      const needsSource = !video.hasAttribute('src');
-      watch.hidden = true;
-      posters.forEach(poster => { poster.hidden = true; });
-      video.hidden = false;
-      if (needsSource) {
-        const mobile = window.matchMedia('(max-width: 700px)').matches;
-        video.src = mobile ? film.dataset.filmMobile : film.dataset.filmDesktop;
-      } else if (video.error) {
-        video.load();
-      }
-    }
-
-    function seekScroll() {
-      if (scrollFrame || !film.classList.contains('is-scrubbing')) return;
-      scrollFrame = window.requestAnimationFrame(() => {
-        scrollFrame = 0;
-        if (!Number.isFinite(video.duration)) return;
-        const distance = run.clientHeight - video.parentElement.clientHeight;
-        if (distance <= 0) return;
-        const progress = Math.max(0, Math.min(1, (12 - run.getBoundingClientRect().top) / distance));
-        const time = progress * Math.max(0, video.duration - .04);
-        if (Math.abs(video.currentTime - time) > .04) video.currentTime = time;
-      });
-    }
-
-    function clearScrollMode() {
-      film.classList.remove('is-scrubbing');
-      window.removeEventListener('scroll', seekScroll);
-      window.removeEventListener('resize', seekScroll);
-      window.cancelAnimationFrame(scrollFrame);
+  const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let scrollFrame = 0;
+  function scheduleUpdate() {
+    if (scrollFrame) return;
+    scrollFrame = window.requestAnimationFrame(() => {
       scrollFrame = 0;
-      stopScrub.hidden = true;
-    }
-
-    function frameNote(index) {
-      caption.textContent = labels[index];
-      stills.forEach((still, i) => still.setAttribute('aria-pressed', String(i === index)));
-    }
-    function showStill(index) {
-      clearScrollMode();
-      video.pause();
-      video.hidden = true;
-      video.controls = false;
-      scrubber.hidden = true;
-      watch.hidden = false;
-      posters.forEach((poster, i) => { poster.hidden = i !== index; });
-      frameNote(index);
-    }
-    function fallback() {
-      if (mediaFailed) return;
-      mediaFailed = true;
-      showStill(0);
-      status.textContent = 'Ролик недоступен. Первый и последний кадры открываются кнопками ниже.';
-    }
-    watch.addEventListener('click', () => {
-      showVideo();
-      if (video.ended) video.currentTime = 0;
-      video.controls = true;
-      video.focus({ preventScroll: true });
-      video.play().catch(error => {
-        if (error.name !== 'AbortError' && !video.hidden) fallback();
-      });
-      if (Number.isFinite(video.duration)) scrubber.hidden = false;
+      updateRail();
+      updateFilm();
     });
-    scrollMode.addEventListener('click', () => {
-      film.classList.add('is-scrubbing');
-      video.preload = 'auto';
-      showVideo();
-      video.pause();
-      video.controls = false;
-      scrubber.hidden = true;
-      stopScrub.hidden = false;
-      stopScrub.focus({ preventScroll: true });
-      run.scrollIntoView({ block: 'start' });
-      window.addEventListener('scroll', seekScroll, { passive: true });
-      window.addEventListener('resize', seekScroll, { passive: true });
-      seekScroll();
-    });
-    stopScrub.addEventListener('click', () => {
-      showStill(video.currentTime >= video.duration * .7 ? 1 : 0);
-      scrollMode.focus();
-    });
-    motion.addEventListener('change', () => {
-      scrollMode.hidden = motion.matches;
-      if (motion.matches && !stopScrub.hidden) showStill(0);
-    });
-    stills.forEach((button, index) => {
-      button.addEventListener('click', () => showStill(index));
-    });
-    video.addEventListener('error', fallback);
-    video.addEventListener('loadedmetadata', () => {
-      range.max = String(Math.floor(video.duration * 10) / 10);
-      scrubber.hidden = video.hidden || film.classList.contains('is-scrubbing');
-      seekScroll();
-    });
-    video.addEventListener('seeked', () => { seeking = false; });
-    video.addEventListener('timeupdate', () => {
-      if (video.hidden) return;
-      if (!seeking) range.value = String(video.currentTime);
-      frameNote(video.currentTime >= video.duration * .7 ? 1 : 0);
-    });
-    range.addEventListener('input', () => {
-      if (!Number.isFinite(video.duration)) return;
-      video.pause();
-      seeking = true;
-      video.currentTime = range.valueAsNumber;
-    });
-    const pauseOffscreen = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) video.pause();
-    });
-    pauseOffscreen.observe(video.parentElement);
   }
+
+  const rail = page.querySelector('.section-rail');
+  const railToggle = rail.querySelector('.section-rail-toggle');
+  const railLinks = [...rail.querySelectorAll('a')];
+  const sections = railLinks.map(link => document.getElementById(link.hash.slice(1)));
+  let currentLink = railLinks[0];
+  sections.forEach(section => {
+    if (!section.hasAttribute('tabindex')) section.tabIndex = -1;
+  });
+  rail.hidden = false;
+  railToggle.addEventListener('click', () => {
+    railToggle.setAttribute('aria-expanded', String(railToggle.getAttribute('aria-expanded') === 'false'));
+  });
+  rail.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || railToggle.getAttribute('aria-expanded') !== 'true') return;
+    railToggle.setAttribute('aria-expanded', 'false');
+    railToggle.focus();
+  });
+  for (const link of railLinks) {
+    link.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+      railToggle.setAttribute('aria-expanded', 'false');
+    });
+  }
+
+  function updateRail() {
+    const marker = window.innerHeight * .3;
+    let active = 0;
+    for (let index = 1; index < sections.length; index += 1) {
+      if (sections[index].getBoundingClientRect().top > marker) break;
+      active = index;
+    }
+    const root = document.scrollingElement;
+    if (root.scrollHeight - window.scrollY - root.clientHeight <= 2) active = sections.length - 1;
+    if (currentLink === railLinks[active]) return;
+    currentLink.removeAttribute('aria-current');
+    currentLink = railLinks[active];
+    currentLink.setAttribute('aria-current', 'location');
+  }
+
+  const film = page.querySelector('.shift-film');
+  const run = film.querySelector('.film-run');
+  const frame = film.querySelector('.shift-film-frame');
+  const video = film.querySelector('video');
+  const posters = [...film.querySelectorAll('.shift-poster')];
+  const tools = film.querySelector('.scene-switch');
+  const stills = [...tools.querySelectorAll('[data-film-still]')];
+  const caption = film.querySelector('[data-film-caption]');
+  const overlay = film.querySelector('.film-overlay');
+  const labels = ['Обходчик записывает показание вручную', 'Камера на поручне считывает показание манометра'];
+  let scene = -1;
+
+  function showCaption(index) {
+    if (scene === index) return;
+    scene = index;
+    caption.textContent = labels[index];
+    overlay.textContent = index ? 'Стало: камера на поручне читает стрелку вместо обходчика'
+      : 'Было: обходчик записывает показание вручную';
+    stills.forEach((still, i) => still.setAttribute('aria-pressed', String(i === index)));
+  }
+
+  function showStill(index) {
+    posters.forEach((poster, i) => { poster.hidden = i !== index; });
+    showCaption(index);
+  }
+
+  function updateFilm() {
+    if (motion.matches) return;
+    const distance = run.clientHeight - frame.clientHeight;
+    if (distance <= 0) return;
+    const progress = Math.max(0, Math.min(1, -run.getBoundingClientRect().top / distance));
+    film.style.setProperty('--film-progress', progress);
+    film.style.setProperty('--film-after', Math.max(0, Math.min(1, (progress - .5) / .3)));
+    showCaption(progress >= .65 ? 1 : 0);
+
+    if (video.hidden || video.readyState < 2 || video.seeking || !Number.isFinite(video.duration)) return;
+    const time = progress * Math.max(0, video.duration - .04);
+    if (Math.abs(video.currentTime - time) > .035) {
+      video.currentTime = time;
+    } else {
+      film.classList.add('is-decoded');
+    }
+  }
+
+  const loadNearby = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting || motion.matches) return;
+    loadNearby.disconnect();
+    if (video.hasAttribute('src')) return;
+    const mobile = window.matchMedia('(max-width: 700px)').matches;
+    video.preload = 'auto';
+    video.src = mobile ? film.dataset.filmMobile : film.dataset.filmDesktop;
+    video.hidden = false;
+  });
+
+  function configureFilm() {
+    film.classList.toggle('is-scrubbing', !motion.matches);
+    tools.hidden = !motion.matches;
+    if (motion.matches) posters[1].removeAttribute('aria-hidden');
+    else posters[1].setAttribute('aria-hidden', 'true');
+    if (motion.matches) {
+      loadNearby.disconnect();
+      film.classList.remove('is-decoded');
+      video.hidden = true;
+      showStill(0);
+    } else {
+      posters.forEach(poster => { poster.hidden = false; });
+      video.hidden = !video.hasAttribute('src') || Boolean(video.error);
+      loadNearby.observe(run);
+    }
+    scheduleUpdate();
+  }
+
+  stills.forEach((button, index) => {
+    button.addEventListener('click', () => showStill(index));
+  });
+  video.addEventListener('loadeddata', scheduleUpdate);
+  video.addEventListener('seeked', scheduleUpdate);
+  video.addEventListener('error', () => {
+    video.hidden = true;
+    film.classList.remove('is-decoded');
+  });
+  motion.addEventListener('change', configureFilm);
+  window.addEventListener('scroll', scheduleUpdate, { passive: true });
+  window.addEventListener('resize', scheduleUpdate);
+  new ResizeObserver(scheduleUpdate).observe(page);
+  configureFilm();
 
   const shield = page.querySelector('#shield');
   if (shield) {

@@ -16,6 +16,26 @@
 <body class="gv30-page" data-legacy-showcase="executive-31.html">
   <div class="gv30" id="gv30">
     <a class="skip" href="#gv-main">К содержанию</a>
+    <div id="section-rail-mount">
+      <!-- gv-insert:rail -->
+    <nav class="section-rail" aria-label="Этапы сайта" hidden>
+      <button class="section-rail-toggle" type="button" aria-controls="section-rail-links" aria-expanded="false">Разделы</button>
+      <ol id="section-rail-links">
+        <li><a href="#hero" aria-label="01. Начало" title="Начало" aria-current="location">01</a></li>
+        <li><a href="#compare" aria-label="02. Между двумя обходами" title="Между двумя обходами">02</a></li>
+        <li><a href="#demo" aria-label="03. Пульт" title="Пульт">03</a></li>
+        <li><a href="#shield" aria-label="04. Щит приборов" title="Щит приборов">04</a></li>
+        <li><a href="#evolution" aria-label="05. Что нового" title="Что нового">05</a></li>
+        <li><a href="#reliability" aria-label="06. Надёжность" title="Надёжность">06</a></li>
+        <li><a href="#integration-scene" aria-label="07. Интеграция" title="Интеграция">07</a></li>
+        <li><a href="#economy" aria-label="08. Экономика" title="Экономика">08</a></li>
+        <li><a href="#notebook" aria-label="09. Инженерный журнал" title="Инженерный журнал">09</a></li>
+        <li><a href="#archive" aria-label="10. Архив версий" title="Архив версий">10</a></li>
+        <li><a href="#pilot" aria-label="11. Пилот" title="Пилот">11</a></li>
+      </ol>
+    </nav>
+      <!-- /gv-insert:rail -->
+    </div>
     <header class="masthead" id="hero">
       <div class="shell mast-inner">
         <a class="brand" href="#hero" aria-label="GaugeVision AI 3.0, в начало">
@@ -102,31 +122,30 @@
             <h2 id="shift-title">Между двумя <span>обходами</span></h2>
             <p>Если стрелка пошла вверх в середине смены, в журнале обхода это появится при следующем осмотре. Камера добавляет историю между записями.</p>
           </div>
+        </div>
           <div id="film-mount">
             <!-- gv-insert:film -->
             <figure class="shift-film" data-film-desktop="assets/showcase-30/shift.scrub.mp4" data-film-mobile="assets/showcase-30/shift.scrub-m.mp4">
               <div class="film-run"><div class="shift-film-frame">
                 <img class="shift-poster" src="assets/showcase-30/shift-before.jpg" width="1280" height="720" loading="lazy" decoding="async" alt="Обходчик записывает показание манометра в журнал">
-                <img class="shift-poster" src="assets/showcase-30/shift-after.jpg" width="1280" height="720" loading="lazy" decoding="async" alt="Камера закреплена на поручне и направлена к манометру" hidden>
-                <video playsinline controls muted preload="none" aria-label="Обходчик, журнал и камера у манометра" hidden></video>
-                <button type="button" class="shift-watch" data-watch><span aria-hidden="true"></span>Смотреть ролик <small>10 с</small></button>
-                <button type="button" class="shift-watch" data-stop-scrub hidden>Завершить прокрутку</button>
+                <img class="shift-poster shift-poster-after" src="assets/showcase-30/shift-after.jpg" width="1280" height="720" loading="lazy" decoding="async" alt="Камера закреплена на поручне и направлена к манометру" hidden>
+                <video playsinline muted preload="none" aria-hidden="true" hidden></video>
+                <p class="film-overlay" aria-hidden="true">Было: обходчик записывает показание вручную</p>
+                <div class="film-progress" aria-hidden="true"></div>
               </div></div>
               <figcaption class="shift-film-caption">
                 <span data-film-caption>Обходчик записывает показание вручную</span>
                 <span>Иллюстрация · Gemini</span>
               </figcaption>
               <div class="shift-film-tools">
-                <div class="scene-switch" role="group" aria-label="Первый и последний кадры">
+                <div class="scene-switch" role="group" aria-label="Первый и последний кадры" hidden>
                   <button type="button" data-film-still="0" aria-pressed="true">Ручная запись</button><button type="button" data-film-still="1" aria-pressed="false">Камера у прибора</button>
-                  <button type="button" data-scrub-scroll>Листать прокруткой</button>
                 </div>
-                <label class="film-scrubber" hidden>Кадр ролика <input type="range" min="0" max="10" step=".1" value="0" aria-label="Кадр ролика"></label>
-                <span class="film-status" role="status"></span>
               </div>
             </figure>
             <!-- /gv-insert:film -->
           </div>
+        <div class="shell">
           <figure class="shift-ledger">
             <figcaption><span>Условная смена · МН-01</span><span>Пример данных и расписания</span></figcaption>
             <div class="shift-grid">
