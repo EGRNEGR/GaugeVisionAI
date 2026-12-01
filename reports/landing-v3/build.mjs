@@ -36,9 +36,9 @@ const known = {
   ignition: 'https://static.tildacdn.com/tila6337-6638-4332-b730-313734613533/scada-perspective.jpg',
   icon: 'https://static.tildacdn.com/tila6163-3130-4138-a363-623436323738/favicon.svg'
 };
-const [html, rawFonts, stylesheet, model, runtime, card] = await Promise.all([
-  read('index.html'), read('css/fonts.css'), read('css/landing-30.css'),
-  read('js/landing-30-data.js'), read('js/landing-30.js'), read('pilot-30.md')
+const [html, rawFonts, stylesheet, notebookStyles, model, optimizer, runtime, card] = await Promise.all([
+  read('index.html'), read('css/fonts.css'), read('css/landing-30.css'), read('css/landing-30-notebook.css'),
+  read('js/landing-30-data.js'), read('js/optimizer-core.js'), read('js/landing-30.js'), read('pilot-30.md')
 ]);
 const fonts = rawFonts.replace(/@font-face\s*\{[^}]+\}/g, rule =>
   /font-style:\s*italic|greek\.woff2/.test(rule) ? '' : rule
@@ -63,7 +63,8 @@ async function copy(relativeName, to) {
 }
 
 await Promise.all([
-  ...[...assets, 'css/landing-30.css', 'js/landing-30-data.js', 'js/landing-30.js', 'pilot-30.md'].map(name => copy(name, web)),
+  ...[...assets, 'css/landing-30.css', 'css/landing-30-notebook.css', 'js/landing-30-data.js',
+    'js/optimizer-core.js', 'js/landing-30.js', 'pilot-30.md'].map(name => copy(name, web)),
   ...assets.map(name => copy(name, tilda)),
   put(join(web, 'index.html'), webPage),
   put(join(web, 'offline.html'), localPage),
@@ -81,13 +82,13 @@ function compactBody(page) {
   const body = page.match(/<body[^>]*>\s*([\s\S]*?)\s*<\/body>/i);
   if (!body) throw new Error('Public markup is missing a body');
   return body[1].split(/\r?\n/).map(line => line.trim())
-    .filter(line => !line.startsWith('<script defer src="js/landing-30')).join('\n');
+    .filter(line => !line.startsWith('<script defer src="js/')).join('\n');
 }
 
 function head(assetUrl, fontUrl) {
   const declarations = fonts.replaceAll('../assets/fonts/', fontUrl);
   return [
-    '<meta name="theme-color" content="#f1eee3">',
+    '<meta name="theme-color" content="#ebede5">',
     '<link rel="icon" href="' + assetUrl + '" type="image/svg+xml">',
     '<link rel="preload" href="' + fontUrl + 'sofia-xcond-cyrillic.woff2" as="font" type="font/woff2" crossorigin>',
     '<style>\n' + declarations + '\n</style>'
@@ -110,10 +111,19 @@ function inlineScript(text) {
 }
 
 function blocks(assetUrls) {
-  const page = body(assetUrls);
+  const inserts = [];
+  const page = body(assetUrls).replace(
+    /<!-- gv-insert:(\w+) -->\s*([\s\S]*?)\s*<!-- \/gv-insert:\1 -->/g,
+    (_, name, markup) => {
+      inserts.push('<template data-gv-insert="' + name + '">\n' + markup + '\n</template>');
+      return '';
+    }
+  );
+  if (inserts.length !== 2) throw new Error('Expected cover and engineering notebook inserts');
   return [
     ['01-style.html', '<style>\n' + stylesheet.trim() + '\n</style>'],
-    ['02-model.html', inlineScript(model)],
+    ['02-model.html', inlineScript(model + '\n' + optimizer)],
+    ['03-appendices.html', '<style>\n' + notebookStyles.trim() + '\n</style>\n' + inserts.join('\n')],
     ['03-journal.html', page],
     ['04-runtime.html', inlineScript(runtime)]
   ];
@@ -162,7 +172,7 @@ html,body{margin:0}
 #outside-vibe{color:#eb1700;font:14px Arial,sans-serif}
 `;
 const localAssets = { panel: proofPaths.panel, ignition: proofPaths.ignition };
-const localHead = '<meta name="theme-color" content="#f1eee3"><link rel="icon" href="' + iconPath + '"><style>\n' + offlineFonts + '\n</style>';
+const localHead = '<meta name="theme-color" content="#ebede5"><link rel="icon" href="' + iconPath + '"><style>\n' + offlineFonts + '\n</style>';
 const emulation = (title, snippets, header) => `<!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title}</title><style>${fixtureStyles}</style>${header}</head>

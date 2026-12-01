@@ -3,13 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f1eee3">
+  <meta name="theme-color" content="#ebede5">
   <meta name="description" content="GaugeVision AI 3.0 показывает смене показания стрелочных приборов и их историю между обходами. Посмотрите журнал и подготовьте пилот на одном участке.">
   <title>GaugeVision AI 3.0 — Прибор пишет журнал сам</title>
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="assets/fonts/sofia-xcond-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/landing-30.css">
+  <link rel="stylesheet" href="css/landing-30-notebook.css">
 </head>
 <body class="gv30-page" data-legacy-showcase="executive-31.html">
   <div class="gv30" id="gv30">
@@ -20,9 +21,9 @@
           <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path d="M7 25a12 12 0 1 1 18 0M16 5v3M5 16h3m16 0h3m-4-7-2 2M9 9l2 2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m16 17-4-6" stroke="#ae3928" stroke-linecap="round" stroke-width="2"/><circle cx="16" cy="17" r="2" fill="currentColor"/></svg>
           <span>GaugeVision AI <small>3.0</small></span>
         </a>
-        <span class="mast-caption">Журнал обходчика</span>
+        <span class="mast-caption">Сменный журнал обхода и показаний КИП</span>
         <nav class="mast-nav" aria-label="Разделы сайта">
-          <a href="#demo">Пульт</a><a href="#evolution">Что нового</a><a href="#reliability">Надёжность</a>
+          <a href="#demo">Пульт</a><a href="#evolution">Что нового</a><a href="#reliability">Надёжность</a><a href="#notebook"><span class="notebook-nav-long">Инженерный </span>журнал</a>
         </nav>
         <a class="header-pilot" href="#pilot">Пилот <span aria-hidden="true">↗</span></a>
       </div>
@@ -30,6 +31,7 @@
 
     <main id="gv-main" tabindex="-1">
       <section class="hero paper-rules" aria-labelledby="main-title">
+        <div class="binding-mark" aria-hidden="true"><span>Модельная<br>смена</span><strong>08–20</strong></div>
         <div class="shell hero-grid">
           <div class="hero-copy">
             <h1 id="main-title"><span>Прибор пишет</span><span>журнал сам<span class="ink-red">.</span></span></h1>
@@ -67,6 +69,18 @@
               <div><span>Показание</span><strong><span data-bind="value">4,82</span> <small data-bind="unit">МПа</small></strong></div>
               <div data-hero-state="live"><span>Запись в журнале</span><strong data-bind="entry-state">В норме</strong></div>
             </div>
+          </div>
+          <div class="cover-ledger" id="cover-ledger">
+            <!-- gv-insert:cover -->
+            <table aria-label="Последние записи модельной смены">
+              <thead><tr><th scope="col">Время</th><th scope="col">Прибор</th><th scope="col">Показание</th><th scope="col">Записал</th></tr></thead>
+              <tbody>
+                <tr class="cover-manual"><td>08:00</td><td>МН-01</td><td>4,40 МПа</td><td>обходчик</td></tr>
+                <tr class="cover-camera"><td>12:00</td><td>МН-01</td><td>4,44 МПа</td><td>камера</td></tr>
+                <tr class="cover-camera"><td>13:00</td><td>МН-01</td><td>4,82 МПа</td><td>камера</td></tr>
+              </tbody>
+            </table>
+            <!-- /gv-insert:cover -->
           </div>
         </div>
       </section>
@@ -170,7 +184,7 @@
                 <h3>Показания в диспетчерской</h3><p class="release-before"><span class="mobile-label">2.0 · </span>Базовый шлюз Modbus TCP.</p>
                 <p><span class="mobile-label">3.0 · </span>Обмен и архив проверили в Ignition 8.3.10 на восьми приборах синтетического щита. При согласованном подключении смена видит данные на знакомом экране. <a href="https://github.com/EGRNEGR/GaugeVisionAI/blob/v3.0.0/reports/final_integration/SCADA_REVALIDATION_REPORT.md">Отчёт SCADA</a></p>
               </article>
-              <article class="release-row" id="forecast">
+              <article class="release-row" id="modernization-overview">
                 <h3>Аргументы для очередности замен</h3><p class="release-before"><span class="mobile-label">2.0 · </span>История, события и документы для ручного разбора.</p>
                 <p><span class="mobile-label">3.0 · </span>Инженер может оценить приоритеты, сформировать план замен с ограничением по бюджету и получить черновик задания. <a href="https://github.com/EGRNEGR/GaugeVisionAI/blob/v3.0.0/reports/next_generation/ILP_INDEPENDENT_VERIFICATION.md">Проверка расчёта</a></p>
               </article>
@@ -284,6 +298,75 @@
         </div>
       </section>
 
+      <div id="notebook-mount">
+        <!-- gv-insert:notebook -->
+        <section class="section notebook paper-rules" id="notebook" aria-labelledby="notebook-title">
+          <div class="shell">
+            <div class="section-intro notebook-intro">
+              <h2 id="notebook-title">Инженерный<br><span>журнал</span></h2>
+              <p>Что видно в прогнозе, как бюджет меняет план и где лежат протоколы стенда. У каждого листа свои исходные данные и границы применения.</p>
+            </div>
+            <nav class="notebook-index" aria-label="Листы инженерного журнала">
+              <a href="#notebook-forecast">Прогноз уставки</a><a href="#notebook-budget">План замен</a><a href="#notebook-protocol">Протоколы стенда</a>
+            </nav>
+            <details class="notebook-leaf" id="notebook-forecast" open>
+              <summary>Прогноз уставки</summary>
+              <div class="notebook-spread">
+                <figure class="eta-plate">
+                  <figcaption>Сквозной прогон 5 · модельный дрейф давления</figcaption>
+                  <svg viewBox="0 0 400 110" role="img" aria-labelledby="notebook-eta-title">
+                    <title id="notebook-eta-title">Фактическое пересечение уставки через 12,7 минуты. Оценка модели 13,18 минуты.</title>
+                    <path d="M25 51H375M25 47v8m116-8v8m117-8v8m117-8v8" class="eta-axis"/>
+                    <path d="M321 50V25M332.5 52v26" class="eta-leaders"/>
+                    <circle cx="321.3" cy="51" r="5" class="eta-observed"/>
+                    <rect x="328.5" y="47" width="8" height="8" class="eta-estimate"/>
+                    <g class="eta-label"><text x="25" y="70">0</text><text x="141" y="70" text-anchor="middle">5</text><text x="258" y="70" text-anchor="middle">10</text><text x="375" y="70" text-anchor="end">15 мин</text></g>
+                    <text x="315" y="21" text-anchor="end" class="eta-obs-label">12,70 · факт на стенде</text>
+                    <text x="375" y="98" text-anchor="end" class="eta-est-label">13,18 · оценка модели</text>
+                  </svg>
+                </figure>
+                <div class="notebook-note">
+                  <h3>Время на проверку</h3>
+                  <p>Если тренд приближается к уставке, оценка времени помогает решить, какую точку проверить первой. В показанном испытании закон роста был задан заранее.</p>
+                  <p>На тестовых рядах полнота обнаружения пересечений за 30 шагов составила 4,65%. На пульте такая оценка помогает разбирать тренд вместе с показаниями.</p>
+                  <a href="https://github.com/EGRNEGR/GaugeVisionAI/blob/v3.0.0/reports/final_integration/FINAL_ACCEPTANCE_REPORT.md#L54">Условия и результаты испытаний</a>
+                </div>
+              </div>
+            </details>
+            <details class="notebook-leaf" id="notebook-budget">
+              <summary>План замен при заданном бюджете</summary>
+              <div class="notebook-spread">
+                <div class="plan-plate">
+                  <p>Модельный участок · четыре работы</p>
+                  <label for="notebook-funding">Бюджет, тыс. ₽ <output id="notebook-funding-value" for="notebook-funding">250</output></label>
+                  <input id="notebook-funding" type="range" min="50" max="450" step="10" value="250">
+                  <p id="notebook-budget-result" role="status">Работы на 250 тыс. ₽</p>
+                  <table aria-label="Модельные работы по замене"><thead><tr><th scope="col">Работа</th><th scope="col">тыс. ₽</th><th scope="col">Решение</th></tr></thead>
+                    <tbody><tr data-work="P1"><td>Подача</td><td>100</td><td>В плане</td></tr><tr data-work="P2"><td>Возврат</td><td>85</td><td>В плане</td></tr><tr data-work="T1"><td>Температура масла</td><td>65</td><td>В плане</td></tr><tr data-work="P3"><td>Резервная линия</td><td>150</td><td>В резерве</td></tr></tbody>
+                  </table>
+                </div>
+                <div class="notebook-note">
+                  <h3>Что входит в план</h3>
+                  <p>Подача обязательна. Резервная линия зависит от замены на возврате. Перебор на учебном наборе выбирает работы по условным баллам приоритета.</p>
+                  <p>План помогает обсуждать очередность. Стоимости и баллы здесь заданы для демонстрации интерфейса.</p>
+                  <a href="https://github.com/EGRNEGR/GaugeVisionAI/blob/v3.0.0/reports/next_generation/ILP_INDEPENDENT_VERIFICATION.md">Независимая проверка оптимизатора 3.0</a>
+                </div>
+              </div>
+            </details>
+            <details class="notebook-leaf" id="notebook-protocol">
+              <summary>Протоколы стенда и полевые вопросы</summary>
+              <dl class="notebook-register">
+                <div><dt>Сквозной прогон</dt><dd><strong>19 из 19</strong> шагов. Синтетический щит, архив Ignition 8.3.10, один лабораторный узел. <a href="https://github.com/EGRNEGR/GaugeVisionAI/blob/v3.0.0/reports/final_integration/E2E_INTEGRATION_REPORT.md">Прогон 5</a></dd></div>
+                <div><dt>Автономная установка</dt><dd><strong>14 из 14</strong> проверок в локальной установке из подготовленных пакетов, без доступа к внешним индексам. <a href="https://github.com/EGRNEGR/GaugeVisionAI/blob/v3.0.0/reports/final_integration/OFFLINE_DEPLOYMENT_REPORT.md">Отчёт</a></dd></div>
+                <div><dt>Регрессия</dt><dd><strong>13 из 13</strong> наборов. Приёмка 3.0 на CPU. <a href="https://github.com/EGRNEGR/GaugeVisionAI/blob/v3.0.0/reports/final_integration/FINAL_ACCEPTANCE_REPORT.md">Матрица приёмки</a></dd></div>
+                <div><dt>Перед пилотом</dt><dd>Проверить масштаб, читаемость и точность на реальных приборах, целевой сервер, сеть и регламенты площадки. <a href="https://github.com/EGRNEGR/GaugeVisionAI/blob/v3.0.0/reports/final_integration/KNOWN_LIMITATIONS.md">Ограничения</a></dd></div>
+              </dl>
+            </details>
+          </div>
+        </section>
+        <!-- /gv-insert:notebook -->
+      </div>
+
       <section class="section pilot-section paper-rules" id="pilot" aria-labelledby="pilot-title">
         <div class="shell">
           <div class="section-intro">
@@ -322,6 +405,7 @@
     </footer>
   </div>
   <script defer src="js/landing-30-data.js"></script>
+  <script defer src="js/optimizer-core.js"></script>
   <script defer src="js/landing-30.js"></script>
 </body>
 </html>

@@ -27,7 +27,7 @@ SCREENS = REPORT / "screens"
 WIDTHS = [(360, 800), (390, 844), (768, 1024), (1440, 900), (1920, 1080)]
 SECTIONS = {
     "shift": "#compare", "demo": "#demo", "release": "#evolution",
-    "safety": "#reliability", "cost": "#economy", "pilot": "#pilot",
+    "safety": "#reliability", "cost": "#economy", "notebook": "#notebook", "pilot": "#pilot",
 }
 
 
@@ -66,6 +66,8 @@ def timed_route(browser, url, mobile, *, variant):
         expect(page.locator(".sample-value strong")).to_have_text("5,74")
         expect(page.locator(".sample-time > span")).to_have_text("20:00")
         expect(page.locator(".hero-entry [data-bind=value]")).to_have_text("5,74")
+        expect(page.locator("#cover-ledger .cover-manual td").nth(2)).to_have_text("4,40 МПа")
+        expect(page.locator("#cover-ledger tbody tr:last-child")).to_contain_text("5,74 МПа")
         expect(page.locator(".camera-sheet [data-bind=code]")).to_have_text("МН-01")
         expect(page.locator("#dial-title")).to_contain_text("5,74 МПа в 20:00")
         expect(page.locator("[data-bind=event]")).to_have_text("16:00 · превышена уставка")
@@ -158,7 +160,7 @@ def interactive(browser, url):
     contrast = visual_accessibility(page)
     if "tilda/emulation" in url:
         assert page.locator("#outside-vibe").evaluate("(el) => getComputedStyle(el).color") == "rgb(235, 23, 0)"
-        assert page.locator("[data-record-type='1370']").count() == 4
+        assert page.locator("[data-record-type='1370']").count() == 5
         assert page.locator("video,iframe").count() == 0
     page.locator(".camera-trigger").click()
     start_rotation = page.locator("#dial-needle").evaluate("(el) => el.style.transform")
@@ -254,6 +256,20 @@ def interactive(browser, url):
     expect(page.locator("#cost-error")).to_contain_text("Монтаж камеры")
     surcharge.fill("8000")
     expect(optical).to_have_text(re.compile("359.000 ₽"))
+    page.get_by_role("navigation", name="Листы инженерного журнала").get_by_text("План замен").click()
+    expect(page.locator("#notebook-budget")).to_have_attribute("open", "")
+    funding = page.locator("#notebook-funding")
+    result = page.locator("#notebook-budget-result")
+    expect(result).to_have_text("Работы на 250 тыс. ₽. Остаток 0 тыс. ₽.")
+    funding.focus()
+    funding.press("Home")
+    expect(result).to_have_text("Для обязательной замены не хватает 50 тыс. ₽.")
+    funding.press("End")
+    expect(result).to_have_text("Работы на 400 тыс. ₽. Остаток 50 тыс. ₽.")
+    expect(page.locator('#notebook-budget [data-chosen=true]')).to_have_count(4)
+    page.get_by_role("navigation", name="Листы инженерного журнала").get_by_text("Протоколы стенда").click()
+    expect(page.locator("#notebook-protocol")).to_have_attribute("open", "")
+    expect(page.locator("#notebook-protocol")).to_contain_text("19 из 19")
     page.locator("#pilot").scroll_into_view_if_needed()
     with page.expect_download() as card:
         page.locator("[data-pilot-brief]").click()
@@ -293,6 +309,7 @@ def interactive(browser, url):
     assert page.locator("#dial-needle").evaluate("(el) => getComputedStyle(el).transitionDuration") == "0s"
     reduced.close()
     return {"replay": "PASS", "temperature_recent_csv": "PASS", "empty_csv": "PASS", "failure_modes": "PASS",
+            "live_cover_and_engineering_notebook": "PASS",
             "engineering": "PASS", "calculator": "PASS", "pilot_card": "PASS", "offline": "PASS",
             "keyboard_reduced_motion": "PASS", "console_and_http": "PASS", "contrast_ratios": contrast}
 
@@ -338,6 +355,10 @@ def screenshots(browser, url, prefix):
             page.locator("#calculator summary").first.click()
             for area, selector in SECTIONS.items():
                 page.locator(selector).screenshot(path=SCREENS / f"{prefix}-{area}-{w}.png", animations="disabled")
+            page.locator(".mast-nav a[href='#notebook']").click()
+            expect(page.locator("#notebook-title")).to_be_in_viewport()
+            page.get_by_role("navigation", name="Листы инженерного журнала").get_by_text("План замен").click()
+            page.locator("#notebook-budget").screenshot(path=SCREENS / f"{prefix}-budget-{w}.png", animations="disabled")
             page.locator("#failure-controls summary").click()
             page.locator("#demo-scenario").select_option("camera")
             page.locator(".console").screenshot(path=SCREENS / f"{prefix}-stale-{w}.png", animations="disabled")
@@ -384,7 +405,8 @@ def profile(browser, base):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--phase", choices=("vertical", "pass1", "product", "final", "tilda", "cdn"), default="final")
+    parser.add_argument("--phase", choices=("vertical", "pass1", "product", "final", "editorial", "tilda", "cdn"), default="final")
+    parser.add_argument("--capture-only", action="store_true", help="Update the screenshots for this phase")
     args = parser.parse_args()
     SCREENS.mkdir(exist_ok=True)
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(QuietHandler, directory=ROOT))
@@ -394,21 +416,25 @@ def main():
         "tilda": "/reports/landing-v3/dist/tilda/emulation.html",
         "cdn": "/reports/landing-v3/dist/tilda/emulation-cdn.html",
         "final": "/reports/landing-v3/dist/web/index.html",
+        "editorial": "/reports/landing-v3/dist/web/index.html",
     }
     url = base + routes.get(args.phase, "/site/v6/index.html")
     data = {}
     with sync_playwright() as pw:
         browser = pw.chromium.launch(timeout=15000)
         data["browser"] = browser.version
-        if args.phase in {"pass1", "final"}:
-            data["viewports"] = screenshots(browser, url, "after" if args.phase == "final" else "pass1")
+        if args.phase in {"pass1", "final", "editorial"}:
+            data["viewports"] = screenshots(browser, url, {"final": "after", "editorial": "journal", "pass1": "pass1"}[args.phase])
+        if args.capture_only:
+            server.shutdown()
+            return
         for mobile in (False, True):
             data["touch" if mobile else "desktop"] = timed_route(
                 browser, url, mobile, variant="full" if not mobile and args.phase == "final" else args.phase
             )
-        if args.phase in {"product", "final", "tilda", "cdn"}:
+        if args.phase in {"product", "final", "editorial", "tilda", "cdn"}:
             data["checks"] = interactive(browser, url)
-        if args.phase == "final":
+        if args.phase in {"final", "editorial"}:
             data["profile"] = profile(browser, base)
             data["offline_file_bundle"] = file_bundle(browser)
     server.shutdown()

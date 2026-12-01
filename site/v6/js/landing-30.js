@@ -4,6 +4,13 @@
   const page = document.getElementById('gv30');
   const model = window.GaugeVisionJournal30;
   if (!page || !model || page.dataset.ready) return;
+  for (const [part, targetId] of [['cover', 'cover-ledger'], ['notebook', 'notebook-mount']]) {
+    const insert = document.querySelector('template[data-gv-insert="' + part + '"]');
+    const target = page.querySelector('#' + targetId);
+    if (insert && target && !target.firstElementChild) {
+      target.append(insert.content.cloneNode(true));
+    }
+  }
   page.dataset.ready = 'true';
 
   if (document.body.dataset.legacyShowcase && new URLSearchParams(location.search).get('showcase') === '1') {
@@ -34,6 +41,7 @@
   const recover = get('[data-recover]');
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const announcement = get('#demo-announcement');
+  const coverRows = get('#cover-ledger tbody');
   const number = new Intl.NumberFormat('ru-RU');
   const plural = new Intl.PluralRules('ru-RU');
   const readings = { one: 'отсчёт', few: 'отсчёта', many: 'отсчётов', other: 'отсчёта' };
@@ -74,6 +82,14 @@
     dialTicks.replaceChildren(...dialTickNodes);
     dialNumbers.replaceChildren(...dialNumberNodes);
     const limitAngle = -135 + 270 * current.limit / current.dialMax;
+    const coordinate = angle => {
+      const radians = angle * Math.PI / 180;
+      return (166 + 92 * Math.sin(radians)) + ' ' + (150 - 92 * Math.cos(radians));
+    };
+    dialTicks.prepend(svg('path', {
+      class: 'dial-zone dial-zone--high',
+      d: 'M' + coordinate(limitAngle) + ' A92 92 0 0 1 ' + coordinate(135)
+    }));
     get('#dial-threshold').setAttribute('d', 'M166 53v12');
     get('#dial-threshold').setAttribute('transform', 'rotate(' + limitAngle + ' 166 150)');
   }
@@ -157,6 +173,24 @@
     }
   }
 
+  function drawCover() {
+    const { device: selected, timeline } = view;
+    const row = (time, value, author, type) => {
+      const entry = document.createElement('tr');
+      entry.className = type;
+      for (const valueText of [time, selected.code, value, author]) {
+        entry.insertCell().textContent = valueText;
+      }
+      return entry;
+    };
+    const measure = value => model.display(value, selected.digits) + ' ' + selected.unit;
+    const manual = row(model.time(0), measure(selected.series[0]), 'обходчик', 'cover-manual');
+    const recent = timeline.filter(Boolean).slice(-2).map(reading =>
+      row(reading.time, measure(reading.value), 'камера', 'cover-camera' + (reading.high ? ' is-above' : '')));
+    const entries = recent.length ? recent : [row('—', 'Нет данных', 'камера', 'cover-camera')];
+    coverRows.replaceChildren(manual, ...entries);
+  }
+
   function render() {
     view = model.buildView(device.value, scenario.value, period.value, index);
     const { device: selected, latest, freshness, delivery, lastEvent, rows, slots } = view;
@@ -198,6 +232,7 @@
     renderScenarioNote(freshness, latest, cameraBack, delivery);
     drawChart();
     drawTable();
+    drawCover();
   }
 
   function renderScenarioNote(freshness, latest, cameraBack, delivery) {
@@ -322,8 +357,8 @@
 
   function syncHash() {
     const aliases = { panel: 'hero', gv30: 'hero', film: 'demo', transition: 'compare', applications: 'compare',
-      integration: 'scada', analytics: 'forecast', optimizer: 'economy', modernization: 'economy',
-      spec: 'pilot', regions: 'pilot', metrics: 'engineering', limits: 'engineering', accuracy: 'engineering' };
+      integration: 'scada', analytics: 'notebook-forecast', forecast: 'notebook-forecast', optimizer: 'notebook-budget',
+      modernization: 'economy', spec: 'pilot', regions: 'pilot', metrics: 'notebook-protocol', limits: 'engineering', accuracy: 'engineering' };
     const name = location.hash.slice(1);
     const target = document.getElementById(Object.hasOwn(aliases, name) ? aliases[name] : name);
     if (!target || !page.contains(target)) return;
@@ -371,6 +406,41 @@
   }
   costForm.addEventListener('input', renderCosts);
   costForm.addEventListener('submit', event => event.preventDefault());
+
+  for (const link of all('.notebook-index a')) {
+    link.addEventListener('click', event => {
+      if (!plainClick(event)) return;
+      const leaf = get(link.hash);
+      leaf.open = true;
+      leaf.querySelector('summary').focus({ preventScroll: true });
+    });
+  }
+
+  const funding = get('#notebook-funding');
+  const optimizer = window.GV?.optimizerCore;
+  if (funding && optimizer) {
+    const works = [
+      { code: 'P1', capex: 100, risk: 55, net: 0, mandatory: true },
+      { code: 'P2', capex: 85, risk: 26, net: 0 },
+      { code: 'T1', capex: 65, risk: 38, net: 0 },
+      { code: 'P3', capex: 150, risk: 70, net: 0 }
+    ];
+    function renderPlan() {
+      const budget = funding.valueAsNumber;
+      get('#notebook-funding-value').value = budget;
+      const plan = optimizer.solve(works, { budget, objective: 'max_risk_reduction', requires: { P3: ['P2'] } });
+      const result = get('#notebook-budget-result');
+      result.textContent = plan.status === 'infeasible' ? 'Для обязательной замены не хватает ' + plan.deficit + ' тыс. ₽.'
+        : 'Работы на ' + plan.capex + ' тыс. ₽. Остаток ' + (budget - plan.capex) + ' тыс. ₽.';
+      for (const work of all('[data-work]')) {
+        const chosen = plan.picked.includes(work.dataset.work);
+        work.dataset.chosen = String(chosen);
+        work.lastElementChild.textContent = chosen ? 'В плане' : 'В резерве';
+      }
+    }
+    funding.addEventListener('input', renderPlan);
+    renderPlan();
+  }
 
   new ResizeObserver(entries => {
     const width = Math.max(240, Math.round(entries[0].contentRect.width));

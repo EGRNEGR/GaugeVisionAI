@@ -69,7 +69,7 @@
     const rows = slots.filter(Boolean);
     const lastEvent = rows.findLast(row => row.event) || null;
 
-    return { device, cursor, from, to, slots, rows, latest, freshness, delivery, lastEvent };
+    return { device, cursor, from, to, slots, rows, timeline, latest, freshness, delivery, lastEvent };
   }
 
   function csv(view) {
