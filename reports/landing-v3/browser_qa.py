@@ -350,6 +350,9 @@ def screenshots(browser, url, prefix):
         page.screenshot(path=SCREENS / f"{prefix}-hero-{w}.png", animations="disabled")
         page.screenshot(path=SCREENS / f"{prefix}-full-{w}.png", full_page=True, animations="disabled")
         if w in (390, 1440):
+            if prefix == "paper":
+                page.locator(".console").screenshot(path=SCREENS / f"{prefix}-console-{w}.png", animations="disabled")
+                page.locator("#reliability").screenshot(path=SCREENS / f"{prefix}-reliability-{w}.png", animations="disabled")
             page.locator("[data-finish]").click()
             page.locator("#engineering summary").click()
             page.locator("#calculator summary").first.click()
@@ -405,7 +408,7 @@ def profile(browser, base):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--phase", choices=("vertical", "pass1", "product", "final", "editorial", "tilda", "cdn"), default="final")
+    parser.add_argument("--phase", choices=("vertical", "pass1", "product", "final", "editorial", "polish", "tilda", "cdn"), default="final")
     parser.add_argument("--capture-only", action="store_true", help="Update the screenshots for this phase")
     args = parser.parse_args()
     SCREENS.mkdir(exist_ok=True)
@@ -417,14 +420,16 @@ def main():
         "cdn": "/reports/landing-v3/dist/tilda/emulation-cdn.html",
         "final": "/reports/landing-v3/dist/web/index.html",
         "editorial": "/reports/landing-v3/dist/web/index.html",
+        "polish": "/reports/landing-v3/dist/web/index.html",
     }
     url = base + routes.get(args.phase, "/site/v6/index.html")
     data = {}
     with sync_playwright() as pw:
         browser = pw.chromium.launch(timeout=15000)
         data["browser"] = browser.version
-        if args.phase in {"pass1", "final", "editorial"}:
-            data["viewports"] = screenshots(browser, url, {"final": "after", "editorial": "journal", "pass1": "pass1"}[args.phase])
+        prefixes = {"final": "after", "editorial": "journal", "polish": "paper", "pass1": "pass1"}
+        if args.phase in prefixes:
+            data["viewports"] = screenshots(browser, url, prefixes[args.phase])
         if args.capture_only:
             server.shutdown()
             return
@@ -432,10 +437,11 @@ def main():
             data["touch" if mobile else "desktop"] = timed_route(
                 browser, url, mobile, variant="full" if not mobile and args.phase == "final" else args.phase
             )
-        if args.phase in {"product", "final", "editorial", "tilda", "cdn"}:
+        if args.phase in {"product", "final", "editorial", "polish", "tilda", "cdn"}:
             data["checks"] = interactive(browser, url)
         if args.phase in {"final", "editorial"}:
             data["profile"] = profile(browser, base)
+        if args.phase in {"final", "editorial", "polish"}:
             data["offline_file_bundle"] = file_bundle(browser)
     server.shutdown()
     (REPORT / f"qa-{args.phase}.json").write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

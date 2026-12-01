@@ -115,33 +115,34 @@
         <div class="shell">
           <div class="section-intro">
             <h2 id="demo-title">Пульт в действии</h2>
-            <p>Проследите, как положение стрелки становится отсчётом, графиком и записью об отклонении.</p>
+            <p>Выберите прибор, чтобы сверить показания за смену с уставкой. Пульт отмечает последнее пересечение уставки за выбранный период.</p>
           </div>
           <div class="console">
-            <div class="console-mast"><strong>Журнал показаний</strong><span>Демонстрационные данные · смена ускорена</span></div>
+            <div class="console-mast"><strong>Лист показаний</strong><span>Демонстрационные данные</span></div>
             <div class="console-controls">
               <label>Прибор <select id="demo-device"><option value="pressure">МН-01 · Давление подачи</option><option value="return">МН-02 · Давление возврата</option><option value="temperature">ТМ-01 · Температура масла</option></select></label>
               <label>Период <select id="demo-period"><option value="shift">Вся модельная смена</option><option value="recent">Последние 3 часа</option><option value="empty">06:00–07:00 · до смены</option></select></label>
               <div class="play-actions"><button type="button" class="console-primary" data-play>Воспроизвести смену</button><button type="button" class="console-link" data-finish>Сразу к итогу</button></div>
             </div>
             <div class="console-body">
-              <div class="trend">
-                <div class="trend-head"><h3>Тренд <span data-bind="code">МН-01</span></h3><span data-bind="range">08:00–13:00 · UTC+3</span></div>
+              <figure class="trend" aria-labelledby="trend-heading">
+                <div class="trend-head"><h3 id="trend-heading">Тренд <span data-bind="code">МН-01</span></h3><span data-bind="range">08:00–13:00 · UTC+3</span></div>
                 <div class="chart-frame">
                   <svg id="trend-chart" role="img" aria-labelledby="chart-title chart-desc" width="640" height="230" viewBox="0 0 640 230"><title id="chart-title">Тренд демонстрационных показаний</title><desc id="chart-desc">График показаний за выбранный период</desc><g id="chart-lines" aria-hidden="true"></g></svg>
                   <p class="chart-empty" id="chart-empty" hidden>За этот период отсчётов нет. Выберите другой период или продолжите смену.</p>
                 </div>
-                <div class="chart-legend"><span>Отсчёты камеры</span><span>Верхняя уставка <strong data-bind="limit">5,60 МПа</strong></span></div>
-              </div>
+                <figcaption class="chart-legend"><span>Отсчёты камеры</span><span>Уставка <strong data-bind="limit">5,60 МПа</strong></span></figcaption>
+              </figure>
               <div class="console-reading">
-                <div class="sample-head"><span>Последний достоверный отсчёт</span><span class="sample-status" data-status="live"><i aria-hidden="true"></i><span data-bind="freshness">Свежее показание</span></span></div>
+                <p class="sample-head">Последний достоверный отсчёт</p>
                 <div class="sample-value"><strong data-bind="value">4,82</strong> <span data-bind="unit">МПа</span></div>
                 <p class="sample-time"><span data-bind="sample-time">13:00</span> <small data-bind="date-timezone">UTC+3 · 24.11.2026</small></p>
+                <span class="sample-status" data-status="live"><span data-bind="freshness">Свежее показание</span></span>
                 <dl class="channel-rows">
                   <div><dt>Камера</dt><dd data-bind="camera">Кадры поступают</dd></div>
                   <div><dt>Доставка MQTT</dt><dd data-bind="delivery">Связь есть</dd></div>
                 </dl>
-                <div class="event" data-event="none"><span>Последнее событие за период</span><strong data-bind="event">Уставка ещё не пересечена</strong></div>
+                <div class="event" data-event="none"><span>Последнее событие</span><strong data-bind="event">Уставка ещё не пересечена</strong></div>
               </div>
             </div>
             <div class="console-export">
@@ -225,7 +226,11 @@
               <a class="text-link" href="https://github.com/EGRNEGR/GaugeVisionAI/blob/v3.0.0/reports/final_integration/SOAK_TEST_REPORT.md">Отчёт длительного прогона</a>
             </aside>
           </div>
-          <p class="boundary"><strong>Граница применения.</strong> GaugeVision ведёт наблюдение, архив и оповещает смену. Управление процессом, решения по эксплуатации и аварийная защита остаются за штатными системами и регламентами. Для промышленной эксплуатации нужна отдельная приёмка.</p>
+          <div class="boundary">
+            <h3>Применение на станции</h3>
+            <p>GaugeVision считывает показания, ведёт архив и сообщает смене об отклонениях.</p>
+            <p>Эксплуатационные решения принимают по регламентам станции. Управление процессом и аварийная защита остаются за штатными системами. Перед промышленной эксплуатацией нужна отдельная приёмка.</p>
+          </div>
           <details class="paper-details" id="engineering">
             <summary>Для инженеров · подключение, лицензии и отчёты</summary>
             <div class="engineering-grid">

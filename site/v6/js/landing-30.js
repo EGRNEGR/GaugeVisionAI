@@ -95,30 +95,42 @@
   }
 
   function drawChart() {
-    const height = chartWidth < 430 ? 186 : 230;
-    const left = 43;
-    const right = chartWidth - 14;
-    const top = 14;
-    const bottom = height - 31;
+    const height = chartWidth < 430 ? 172 : 224;
+    const left = 37;
+    const right = chartWidth - 8;
+    const top = 10;
+    const bottom = height - 27;
     const { device: selected, from, to, slots, rows } = view;
-    const spread = Math.max(...selected.series, selected.limit) - Math.min(...selected.series, selected.limit);
-    const min = Math.max(0, Math.min(...selected.series, selected.limit) - spread * .12);
-    const max = Math.max(...selected.series, selected.limit) + spread * .12;
+    const low = Math.min(...selected.series, selected.limit);
+    const high = Math.max(...selected.series, selected.limit);
+    const targetStep = (high - low || 1) / 4;
+    const magnitude = 10 ** Math.floor(Math.log10(targetStep));
+    const interval = [1, 2, 5, 10].find(scale => scale * magnitude >= targetStep) * magnitude;
+    const firstTick = Math.floor(low / interval);
+    const lastTick = Math.max(firstTick + 1, Math.ceil(high / interval));
+    const min = firstTick * interval;
+    const max = lastTick * interval;
+    const digits = Math.max(0, -Math.floor(Math.log10(interval)));
     const x = step => from === to ? (left + right) / 2 : left + (step - from) / (to - from) * (right - left);
     const y = value => bottom - (value - min) / (max - min) * (bottom - top);
-    const nodes = [];
+    const nodes = [svg('rect', { class: 'chart-paper', x: left, y: top, width: right - left, height: bottom - top })];
     chart.setAttribute('viewBox', '0 0 ' + chartWidth + ' ' + height);
     chart.setAttribute('width', chartWidth);
     chart.setAttribute('height', height);
 
-    for (let mark = 0; mark <= 3; mark++) {
-      const value = min + mark / 3 * (max - min);
+    for (let mark = firstTick; mark <= lastTick; mark++) {
+      const value = mark * interval;
       const position = y(value);
       nodes.push(
         svg('line', { class: 'chart-grid', x1: left, x2: right, y1: position, y2: position }),
-        svg('text', { class: 'chart-text', x: left - 7, y: position + 5, 'text-anchor': 'end' }, model.display(value, 1))
+        svg('text', { class: 'chart-text', x: left - 7, y: position + 5, 'text-anchor': 'end' }, model.display(value, digits))
       );
     }
+    for (let step = from; step <= to; step++) {
+      const position = x(step);
+      nodes.push(svg('line', { class: 'chart-grid', x1: position, x2: position, y1: top, y2: bottom }));
+    }
+    nodes.push(svg('path', { class: 'chart-axis', d: 'M' + left + ' ' + top + 'V' + bottom + 'H' + right }));
     const labelSteps = [...new Set([from, Math.round((from + to) / 2), to])];
     for (const step of labelSteps) {
       nodes.push(svg('text', {
@@ -136,8 +148,10 @@
     }
     if (path.length) nodes.push(svg('path', { class: 'chart-path', d: path.join(' ') }));
     for (const row of rows) {
+      const current = row === rows.at(-1);
+      const pointClass = current ? 'chart-dot chart-dot--last' : 'chart-dot';
       nodes.push(svg('circle', {
-        class: row.event ? 'chart-event' : 'chart-dot', cx: x(row.index), cy: y(row.value), r: row.event ? 6 : 3.2,
+        class: row.event ? 'chart-event' : pointClass, cx: x(row.index), cy: y(row.value), r: row.event || current ? 5 : 2.8,
         'data-step': row.index
       }));
     }
