@@ -1,14 +1,14 @@
 {
   "browser": "145.0.7632.6",
   "desktop": {
-    "route_seconds": 5.45,
-    "decision_seconds": 5.55,
+    "route_seconds": 5.98,
+    "decision_seconds": 6.08,
     "csv_rows": 13,
     "csv_name": "gaugevision-МН-01-0800-2000.csv"
   },
   "touch": {
-    "route_seconds": 4.8,
-    "decision_seconds": 4.92,
+    "route_seconds": 4.67,
+    "decision_seconds": 4.8,
     "csv_rows": 13,
     "csv_name": "gaugevision-МН-01-0800-2000.csv"
   },
@@ -27,8 +27,8 @@
     "contrast_ratios": {
       "primary_cta": 14.79,
       "hero_text": 6.73,
-      "data_status": 9.12,
-      "chart_axis": 9.01
+      "data_status": 6.68,
+      "chart_axis": 7.2
     }
   }
 }
