@@ -1,0 +1,38 @@
+{
+  "before-1440": {
+    "status": 200,
+    "title": "GaugeVision AI — Цифровые данные до модернизации",
+    "dcl": 120,
+    "load": 156,
+    "requests": 27,
+    "overflow": 0,
+    "bytes": 903959
+  },
+  "before-390": {
+    "status": 200,
+    "title": "GaugeVision AI — Цифровые данные до модернизации",
+    "dcl": 202,
+    "load": 202,
+    "requests": 27,
+    "overflow": 0,
+    "bytes": 903959
+  },
+  "public-1440": {
+    "status": 200,
+    "title": "GaugeVision AI 3.0 — прибор пишет журнал сам",
+    "dcl": 1323,
+    "load": 1698,
+    "requests": 22,
+    "overflow": 0,
+    "bytes": 380569
+  },
+  "public-390": {
+    "status": 200,
+    "title": "GaugeVision AI 3.0 — прибор пишет журнал сам",
+    "dcl": 749,
+    "load": 1165,
+    "requests": 22,
+    "overflow": 0,
+    "bytes": 380569
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "browser": "145.0.7632.6",
+  "viewports": {
+    "360": {
+      "height": 800,
+      "horizontal_overflow": 0
+    },
+    "390": {
+      "height": 844,
+      "horizontal_overflow": 0
+    },
+    "768": {
+      "height": 1024,
+      "horizontal_overflow": 0
+    },
+    "1440": {
+      "height": 900,
+      "horizontal_overflow": 0
+    },
+    "1920": {
+      "height": 1080,
+      "horizontal_overflow": 0
+    }
+  },
+  "desktop": {
+    "route_seconds": 5.8,
+    "decision_seconds": 5.89,
+    "csv_rows": 13,
+    "csv_name": "gaugevision-МН-01-0800-2000.csv"
+  },
+  "touch": {
+    "route_seconds": 4.81,
+    "decision_seconds": 4.95,
+    "csv_rows": 13,
+    "csv_name": "gaugevision-МН-01-0800-2000.csv"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "browser": "145.0.7632.6",
+  "desktop": {
+    "route_seconds": 6.55,
+    "decision_seconds": 6.61,
+    "csv_rows": 13,
+    "csv_name": "gaugevision-МН-01-0800-2000.csv"
+  },
+  "touch": {
+    "route_seconds": 5.47,
+    "decision_seconds": 5.59,
+    "csv_rows": 13,
+    "csv_name": "gaugevision-МН-01-0800-2000.csv"
+  },
+  "checks": {
+    "replay": "PASS",
+    "temperature_recent_csv": "PASS",
+    "empty_csv": "PASS",
+    "failure_modes": "PASS",
+    "engineering": "PASS",
+    "calculator": "PASS",
+    "pilot_card": "PASS",
+    "offline": "PASS",
+    "keyboard_reduced_motion": "PASS",
+    "console_and_http": "PASS",
+    "contrast_ratios": {
+      "primary_cta": 14.97,
+      "hero_text": 6.85,
+      "data_status": 9.12,
+      "chart_axis": 9.01
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "browser": "145.0.7632.6",
+  "desktop": {
+    "route_seconds": 6.48,
+    "decision_seconds": 6.55,
+    "csv_rows": 13,
+    "csv_name": "gaugevision-МН-01-0800-2000.csv"
+  },
+  "touch": {
+    "route_seconds": 4.64,
+    "decision_seconds": 4.77,
+    "csv_rows": 13,
+    "csv_name": "gaugevision-МН-01-0800-2000.csv"
+  }
+}
