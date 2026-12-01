@@ -3,181 +3,325 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>GaugeVision AI — Цифровые данные до модернизации</title>
-  <meta name="description" content="GaugeVision подключает подходящие стрелочные приборы к цифровому контуру. Одна камера может вести журнал целого щита.">
-  <meta name="theme-color" content="#E9EBE4">
+  <meta name="theme-color" content="#f1eee3">
+  <meta name="description" content="GaugeVision AI 3.0 показывает смене показания стрелочных приборов и их историю между обходами. Посмотрите журнал и подготовьте пилот на одном участке.">
+  <title>GaugeVision AI 3.0 — Прибор пишет журнал сам</title>
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="assets/fonts/sofia-xcond-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/fonts.css">
-  <link rel="stylesheet" href="css/tokens.css">
-  <link rel="stylesheet" href="css/base.css">
-  <link rel="stylesheet" href="css/tweaks.css">
-  <link rel="stylesheet" href="css/marketing.css">
+  <link rel="stylesheet" href="css/landing-30.css">
 </head>
-<body class="executive">
-  <a class="gv-skip" href="#gv-main">К содержанию</a>
-  <header class="ed-mast">
-    <div class="ed-mast-inner">
-      <a class="ed-brand" href="#panel" aria-label="GaugeVision AI — начало"><span class="ed-brand-mark" aria-hidden="true"></span>GaugeVision AI</a>
-      <nav aria-label="Разделы сайта">
-        <a href="#transition">Применение</a><a href="#economy">Экономика</a><a href="#regions">Регионы</a>
-      </nav>
-      <div class="ed-mast-actions">
-        <button class="ed-button ed-outline" type="button" data-start-show>Режим выступления</button>
-        <a class="ed-button ed-solid" href="#pilot">Пилот</a>
+<body class="gv30-page" data-legacy-showcase="executive-31.html">
+  <div class="gv30" id="gv30">
+    <a class="skip" href="#gv-main">К содержанию</a>
+    <header class="masthead" id="hero">
+      <div class="shell mast-inner">
+        <a class="brand" href="#hero" aria-label="GaugeVision AI 3.0, в начало">
+          <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path d="M7 25a12 12 0 1 1 18 0M16 5v3M5 16h3m16 0h3m-4-7-2 2M9 9l2 2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m16 17-4-6" stroke="#ae3928" stroke-linecap="round" stroke-width="2"/><circle cx="16" cy="17" r="2" fill="currentColor"/></svg>
+          <span>GaugeVision AI <small>3.0</small></span>
+        </a>
+        <span class="mast-caption">Журнал обходчика</span>
+        <nav class="mast-nav" aria-label="Разделы сайта">
+          <a href="#demo">Пульт</a><a href="#evolution">Что нового</a><a href="#reliability">Надёжность</a>
+        </nav>
+        <a class="header-pilot" href="#pilot">Пилот <span aria-hidden="true">↗</span></a>
       </div>
-    </div>
-  </header>
+    </header>
 
-  <main id="gv-main">
-    <section class="ed-section ed-hero" id="panel" aria-labelledby="panel-title">
-      <div class="ed-spread ed-two ed-hero-layout">
-        <div class="ed-copy">
-          <h1 id="panel-title">Одна камера.<br>Целый щит.</h1>
-          <p class="ed-lead">GaugeVision превращает показания действующих стрелочных приборов в цифровые данные, пока предприятие готовит их плановую замену.</p>
-          <p class="ed-aside">От одного прибора — к целому измерительному щиту. У каждого прибора своя история. Потоки с разных камер работают независимо.</p>
-          <div class="ed-actions ed-reader-only"><a class="ed-button ed-solid" href="#film">Смотреть демонстрацию <span aria-hidden="true">↓</span></a><a class="ed-text-link" href="#pilot">Обсудить пилот</a></div>
-        </div>
-        <div data-demo="panel"></div>
-      </div>
-    </section>
-
-    <section class="ed-section ed-film-section" id="film" aria-labelledby="film-title">
-      <div class="ed-spread">
-        <div class="ed-section-head ed-film-heading"><h2 id="film-title">Весь щит в одном кадре</h2><p>От одной записи в журнале до восьми отдельных показаний в общем кадре.</p></div>
-        <div data-demo="film"></div>
-      </div>
-    </section>
-
-    <section class="ed-section" id="evolution" aria-labelledby="evolution-title">
-      <div class="ed-spread">
-        <div class="ed-section-head"><h2 id="evolution-title">От одной стрелки к цифровому контуру</h2><p>Начали со считывания одного прибора. Теперь GaugeVision объединяет точки наблюдения, ведёт историю и помогает планировать замену оборудования.</p></div>
-        <div data-demo="evolution"></div>
-      </div>
-    </section>
-
-    <section class="ed-section" id="accuracy" aria-labelledby="accuracy-title">
-      <div class="ed-spread ed-two">
-        <div class="ed-copy"><h2 id="accuracy-title">Показание проходит проверку</h2><p class="ed-lead">Мы обучили собственные нейросети. Система сопоставляет контур стрелки, ключевые точки и геометрию шкалы. При расхождении она может отклонить значение.</p>
-          <div class="ed-callout"><strong>5,82% → 2,77%</strong><p>Средняя ошибка считывания снизилась более чем вдвое на контрольной фотоподвыборке Primary, в долях полной шкалы по принятым показаниям.</p></div>
-          <a class="ed-text-link ed-reader-only" href="engineering.html#vision-proof">Как сравнивали результаты</a>
-        </div>
-        <div data-demo="vision"></div>
-      </div>
-    </section>
-
-    <section class="ed-section" id="transition" aria-labelledby="transition-title">
-      <div class="ed-spread ed-two">
-        <div class="ed-copy"><h2 id="transition-title">Данные нужны до модернизации</h2><p class="ed-lead">Плановая замена стрелочных приборов может быть назначена на годы вперёд. GaugeVision позволяет начать наблюдение за действующими приборами уже сейчас.</p>
-          <p class="ed-aside">Предприятие получает историю между обходами. График замены можно сохранить, а очередность работ обосновать данными.</p>
-        </div>
-        <div id="applications" data-demo="transition"></div>
-      </div>
-    </section>
-
-    <section class="ed-section" id="reliability" aria-labelledby="reliability-title">
-      <div class="ed-spread ed-two">
-        <div class="ed-copy"><h2 id="reliability-title">Связь прервалась.<br>Измерения сохранились.</h2><p class="ed-lead">Изображения обрабатываются на площадке. При обрыве связи с диспетчерской узел сохраняет измерения и передаёт их после восстановления канала.</p>
-          <p class="ed-aside">У видеопотоков свой контроль свежести и переподключение. Очередь сохраняет измерения, которые локальный узел уже получил.</p>
-          <a class="ed-text-link ed-reader-only" href="engineering.html#integration-proof">Испытания связи и условия сети</a>
-        </div>
-        <div data-demo="queue"></div>
-      </div>
-    </section>
-
-    <section class="ed-section" id="integration" aria-labelledby="integration-title">
-      <div class="ed-spread ed-two">
-        <div class="ed-copy"><h2 id="integration-title">Показания в вашей диспетчерской</h2><p class="ed-lead">В одном пульте — приборы и состояние каналов. Данные можно передать в существующую диспетчерскую. Обмен с Ignition SCADA проверили на стенде.</p>
-          <ul class="ed-lines"><li>Доступ по ролям и журнал действий.</li><li>Обработка и история на инфраструктуре предприятия.</li></ul>
-          <a class="ed-text-link ed-reader-only" href="engineering.html#security-proof">Интеграция и защита данных</a>
-        </div>
-        <div data-demo="integration"></div>
-      </div>
-    </section>
-
-    <section class="ed-section" id="analytics" aria-labelledby="analytics-title">
-      <div class="ed-spread ed-two">
-        <div class="ed-copy"><h2 id="analytics-title">Инженер видит, что меняется</h2><p class="ed-lead">История показывает отклонения и скорость изменения параметра. Диагностика помогает понять, что проверить: обзор, прибор или режим работы участка.</p>
-          <p class="ed-aside">Если тенденция сохраняется, система оценивает время до уставки и показывает диапазон прогноза. Это подсказка инженеру.</p>
-          <a class="ed-text-link ed-reader-only" href="engineering.html#analytics-proof">Как проверяли диагностику и прогноз</a>
-        </div>
-        <div data-demo="analytics"></div>
-      </div>
-    </section>
-
-    <section class="ed-section" id="economy" aria-labelledby="economy-title">
-      <div class="ed-spread">
-        <div class="ed-section-head"><h2 id="economy-title">Что даёт переходный период</h2><p>Сравните затраты запуска и сопровождения с ценностью времени, которое можно высвободить до плановой замены.</p></div>
-        <div data-demo="economy"></div>
-      </div>
-    </section>
-
-    <section class="ed-section" id="modernization" aria-labelledby="modernization-title">
-      <div class="ed-spread">
-        <div class="ed-section-head"><h2 id="modernization-title">Назовите бюджет. Получите план.</h2><p>Выберите сумму. GaugeVision подберёт работы с учётом приоритетов, обязательных замен и зависимостей.</p></div>
-        <div data-demo="budget"></div>
-      </div>
-    </section>
-
-    <section class="ed-section" id="spec" aria-labelledby="spec-title">
-      <div class="ed-spread ed-two">
-        <div class="ed-copy"><h2 id="spec-title">Решение становится техническим заданием</h2><p class="ed-lead">Перечень замен, требования к монтажу, интеграции и приёмке — в одном документе для обсуждения с инженерами.</p><a class="ed-text-link ed-reader-only" href="assets/docs/stand-spec.html">Открыть пример со стенда</a></div>
-        <div data-demo="document"></div>
-      </div>
-    </section>
-
-    <section class="ed-section" id="regions" aria-labelledby="regions-title">
-      <div class="ed-spread">
-        <div class="ed-section-head"><h2 id="regions-title">Где начать пилот</h2><p>В Ингушетии и Башкортостане разные задачи модернизации. Выбор первой точки зависит от роли участка, доступа к приборам и качества обзора.</p></div>
-        <div data-demo="regions"></div>
-      </div>
-    </section>
-
-    <section class="ed-section ed-pilot" id="pilot" aria-labelledby="pilot-title">
-      <div class="ed-spread ed-two">
-        <div class="ed-copy">
-          <h2 id="pilot-title">Начните с одного щита</h2>
-          <p class="ed-lead">Выберите периферийный участок. Вместе определим, какие данные нужны между обходами, и сверим их на пилоте.</p>
-          <div class="ed-actions">
-            <a class="ed-button ed-solid" href="pilot-brief.md" download>Скачать карточку пилота</a>
-            <a class="ed-button ed-outline ed-reader-only" href="https://github.com/EGRNEGR/GaugeVisionAI/issues/new?title=GaugeVision%20AI%20%E2%80%94%20%D0%BE%D0%B1%D1%81%D1%83%D0%B6%D0%B4%D0%B5%D0%BD%D0%B8%D0%B5%20%D0%BF%D0%B8%D0%BB%D0%BE%D1%82%D0%B0" target="_blank" rel="noopener">Обсудить на GitHub</a>
+    <main id="gv-main" tabindex="-1">
+      <section class="hero paper-rules" aria-labelledby="main-title">
+        <div class="shell hero-grid">
+          <div class="hero-copy">
+            <h1 id="main-title"><span>Прибор пишет</span><span>журнал сам<span class="ink-red">.</span></span></h1>
+            <p class="hero-claim">Показания стрелочных приборов на пульте <strong>до плановой замены.</strong></p>
+            <p class="hero-explain">Камера считывает установленный прибор. Смена видит тренд и отклонения между обходами.</p>
+            <div class="actions">
+              <a class="primary" data-open-demo href="#demo">Посмотреть пульт <span aria-hidden="true">↓</span></a>
+              <a class="text-link" href="#pilot">Обсудить пилот</a>
+            </div>
           </div>
-          <small class="ed-reader-only">Для первого обращения достаточно общего описания. Промышленные материалы передавайте по согласованному каналу.</small>
+          <div class="hero-proof">
+            <figure class="camera-sheet" aria-labelledby="camera-caption">
+              <figcaption class="camera-head" id="camera-caption"><span><i aria-hidden="true"></i> Кадр камеры</span><span data-bind="code">МН-01</span></figcaption>
+              <svg class="dial" viewBox="0 0 332 300" role="img" aria-labelledby="dial-title">
+                <title id="dial-title">Демонстрационный манометр МН-01, 4,82 МПа</title>
+                <path class="viewfinder" d="M17 51V24h26m246 0h26v27m0 194v27h-26m-246 0H17v-27" fill="none"/>
+                <circle cx="166" cy="150" r="131" class="dial-roi"/>
+                <circle cx="166" cy="150" r="117" class="dial-bezel"/>
+                <circle cx="166" cy="150" r="107" class="dial-face"/>
+                <circle cx="166" cy="150" r="97" class="dial-inner"/>
+                <path d="M103 213a89 89 0 1 1 126 0" class="dial-scale"/>
+                <g id="dial-ticks" aria-hidden="true"></g>
+                <g class="dial-numbers" text-anchor="middle" id="dial-numbers" aria-hidden="true">
+                  <text x="115" y="199">0</text><text x="166" y="84">5</text><text x="217" y="199">10</text>
+                </g>
+                <path id="dial-threshold" class="dial-threshold" d="M248 150h12"/>
+                <text x="166" y="186" class="dial-unit" text-anchor="middle" data-bind="unit">МПа</text>
+                <path id="dial-needle" d="M162 169L164 67 166 57 168 67 170 169Z"/>
+                <circle cx="166" cy="150" r="8" class="dial-hub"/><circle cx="166" cy="150" r="3" class="dial-pin"/>
+              </svg>
+              <div class="camera-foot"><span>Демонстрационные данные</span><button type="button" class="camera-trigger" data-play>Запустить стрелку <span aria-hidden="true">▶</span></button></div>
+            </figure>
+            <div class="hero-entry" aria-label="Отсчёт в журнале">
+              <div><span>Время отсчёта</span><strong data-bind="sample-time">13:00</strong></div>
+              <div><span>Показание</span><strong><span data-bind="value">4,82</span> <small data-bind="unit">МПа</small></strong></div>
+              <div data-hero-state="live"><span>Запись в журнале</span><strong data-bind="entry-state">В норме</strong></div>
+            </div>
+          </div>
         </div>
-        <ol class="ed-pilot-list"><li><strong>Выбрать участок</strong><span>Щит, контрольные шкалы и условия обзора.</span></li><li><strong>Настроить наблюдение</strong><span>Камера, калибровка и доступ к цифровой истории.</span></li><li><strong>Сверить результат</strong><span>Сравнить с контрольными показаниями и проверить передачу данных.</span></li><li><strong>Оценить следующий участок</strong><span>Оценить пользу для эксплуатации и стоимость масштабирования.</span></li></ol>
+      </section>
+
+      <section class="section shift-section" id="compare" aria-labelledby="shift-title">
+        <div class="shell">
+          <div class="section-intro shift-intro">
+            <h2 id="shift-title">Между двумя <span>обходами</span></h2>
+            <p>Если стрелка пошла вверх в середине смены, в журнале обхода это появится при следующем осмотре. Камера добавляет историю между записями.</p>
+          </div>
+          <figure class="shift-ledger">
+            <figcaption><span>Условная смена · МН-01</span><span>Пример данных и расписания</span></figcaption>
+            <div class="shift-grid">
+              <div class="shift-blank" aria-hidden="true"></div>
+              <div class="shift-hour"><time datetime="08:00">08:00</time><small>Первый обход</small></div>
+              <div class="shift-hour"><time datetime="13:00">13:00</time><small>Начало роста</small></div>
+              <div class="shift-hour"><time datetime="20:00">20:00</time><small>Следующий обход</small></div>
+              <h3 class="shift-row-label">Обходчик</h3>
+              <div class="shift-note hand" data-shift-sample="0">4,40 МПа</div>
+              <div class="shift-note missing">Между записями</div>
+              <div class="shift-note hand" data-shift-sample="12">5,74 МПа</div>
+              <h3 class="shift-row-label">С камерой</h3>
+              <div class="shift-note"><strong data-shift-sample="0">4,40 МПа</strong><small>отсчёт в архиве</small></div>
+              <div class="shift-note"><strong data-shift-sample="5">4,82 МПа</strong><small>рост виден на тренде</small></div>
+              <div class="shift-note"><strong data-shift-sample="12">5,74 МПа</strong><small>уставка пересечена в <span data-shift-event>16:00</span></small></div>
+            </div>
+          </figure>
+        </div>
+      </section>
+
+      <section class="section demo-section" id="demo" aria-labelledby="demo-title" tabindex="-1">
+        <div class="shell">
+          <div class="section-intro">
+            <h2 id="demo-title">Пульт в действии</h2>
+            <p>Проследите, как положение стрелки становится отсчётом, графиком и записью об отклонении.</p>
+          </div>
+          <div class="console">
+            <div class="console-mast"><strong>Журнал показаний</strong><span>Демонстрационные данные · смена ускорена</span></div>
+            <div class="console-controls">
+              <label>Прибор <select id="demo-device"><option value="pressure">МН-01 · Давление подачи</option><option value="return">МН-02 · Давление возврата</option><option value="temperature">ТМ-01 · Температура масла</option></select></label>
+              <label>Период <select id="demo-period"><option value="shift">Вся модельная смена</option><option value="recent">Последние 3 часа</option><option value="empty">06:00–07:00 · до смены</option></select></label>
+              <div class="play-actions"><button type="button" class="console-primary" data-play>Воспроизвести смену</button><button type="button" class="console-link" data-finish>Сразу к итогу</button></div>
+            </div>
+            <div class="console-body">
+              <div class="trend">
+                <div class="trend-head"><h3>Тренд <span data-bind="code">МН-01</span></h3><span data-bind="range">08:00–13:00 · UTC+3</span></div>
+                <div class="chart-frame">
+                  <svg id="trend-chart" role="img" aria-labelledby="chart-title chart-desc" width="640" height="230" viewBox="0 0 640 230"><title id="chart-title">Тренд демонстрационных показаний</title><desc id="chart-desc">График показаний за выбранный период</desc><g id="chart-lines" aria-hidden="true"></g></svg>
+                  <p class="chart-empty" id="chart-empty" hidden>За этот период отсчётов нет. Выберите другой период или продолжите смену.</p>
+                </div>
+                <div class="chart-legend"><span>Отсчёты камеры</span><span>Верхняя уставка <strong data-bind="limit">5,60 МПа</strong></span></div>
+              </div>
+              <div class="console-reading">
+                <div class="sample-head"><span>Последний достоверный отсчёт</span><span class="sample-status" data-status="live"><i aria-hidden="true"></i><span data-bind="freshness">Свежее показание</span></span></div>
+                <div class="sample-value"><strong data-bind="value">4,82</strong> <span data-bind="unit">МПа</span></div>
+                <p class="sample-time"><span data-bind="sample-time">13:00</span> <small data-bind="date-timezone">UTC+3 · 24.11.2026</small></p>
+                <dl class="channel-rows">
+                  <div><dt>Камера</dt><dd data-bind="camera">Кадры поступают</dd></div>
+                  <div><dt>Доставка MQTT</dt><dd data-bind="delivery">Связь есть</dd></div>
+                </dl>
+                <div class="event" data-event="none"><span>Последнее событие за период</span><strong data-bind="event">Уставка ещё не пересечена</strong></div>
+              </div>
+            </div>
+            <div class="console-export">
+              <div><strong data-bind="count">6 отсчётов</strong><span> в выбранном периоде</span></div>
+              <button type="button" class="console-primary" id="csv-download" aria-describedby="csv-status">Скачать CSV <span aria-hidden="true">↓</span></button>
+              <span id="csv-status" role="status"></span>
+            </div>
+            <details class="console-details" id="readings"><summary>Строки журнала</summary>
+              <div class="reading-table"><table><thead><tr><th scope="col" data-bind="row-timezone">Время (UTC+3)</th><th scope="col">Прибор</th><th scope="col">Показание</th><th scope="col">Уставка</th></tr></thead><tbody id="reading-rows"></tbody></table></div>
+            </details>
+            <details class="console-details" id="failure-controls">
+              <summary>Сценарии отказа</summary>
+              <div class="failure-body">
+                <label>Состояние каналов <select id="demo-scenario"><option value="normal">Штатная смена</option><option value="camera">Камера перестала давать кадры</option><option value="missing">Первый кадр не поступил</option><option value="delivery">MQTT-брокер недоступен</option></select></label>
+                <p id="scenario-note">У камеры и доставки MQTT разные состояния. Выберите отказ, чтобы увидеть его в журнале.</p>
+                <button type="button" class="console-primary" data-recover disabled>Восстановить связь</button>
+              </div>
+            </details>
+            <p class="sr-only" id="demo-announcement" role="status"></p>
+          </div>
+          <noscript><p>Для интерактивного журнала включите JavaScript. Условия испытаний и материалы пилота доступны ниже.</p></noscript>
+          <a class="inline-next text-link" href="#pilot">От демонстрации к пилоту <span aria-hidden="true">↘</span></a>
+        </div>
+      </section>
+
+      <section class="section release-section" id="evolution" aria-labelledby="release-title">
+        <div class="shell">
+          <div class="section-intro">
+            <h2 id="release-title">Что нового в 3.0</h2>
+            <p>В 2.0 уже были считывание стрелки, тренды, уставки, CSV, восстановление камеры и базовая интеграция. В 3.0 расширили наблюдение и заново проверили цепочку доставки.</p>
+          </div>
+          <div class="release-layout">
+            <div class="release-ledger">
+              <div class="release-label" aria-hidden="true"><span>Возможность в 2.0</span><span>Изменение или проверка в 3.0</span></div>
+              <article class="release-row" id="multigauge">
+                <h3>Несколько приборов с камеры</h3><p class="release-before"><span class="mobile-label">2.0 · </span>Одна настроенная точка на канал.</p>
+                <p><span class="mobile-label">3.0 · </span>Один кадр может дать отдельную историю для нескольких читаемых шкал. Обзор и качество отсчётов проверим на вашем участке. <a href="https://github.com/EGRNEGR/GaugeVisionAI/blob/v3.0.0/reports/next_generation/MULTI_GAUGE_VALIDATION.md">Испытания щита</a></p>
+              </article>
+              <article class="release-row" id="scada">
+                <h3>Показания в диспетчерской</h3><p class="release-before"><span class="mobile-label">2.0 · </span>Базовый шлюз Modbus TCP.</p>
+                <p><span class="mobile-label">3.0 · </span>Обмен и архив проверили в Ignition 8.3.10 на восьми приборах синтетического щита. При согласованном подключении смена видит данные на знакомом экране. <a href="https://github.com/EGRNEGR/GaugeVisionAI/blob/v3.0.0/reports/final_integration/SCADA_REVALIDATION_REPORT.md">Отчёт SCADA</a></p>
+              </article>
+              <article class="release-row" id="forecast">
+                <h3>Аргументы для очередности замен</h3><p class="release-before"><span class="mobile-label">2.0 · </span>История, события и документы для ручного разбора.</p>
+                <p><span class="mobile-label">3.0 · </span>Инженер может оценить приоритеты, сформировать план замен с ограничением по бюджету и получить черновик задания. <a href="https://github.com/EGRNEGR/GaugeVisionAI/blob/v3.0.0/reports/next_generation/ILP_INDEPENDENT_VERIFICATION.md">Проверка расчёта</a></p>
+              </article>
+              <article class="release-row">
+                <h3>Проверка очереди при отказах</h3><p class="release-before"><span class="mobile-label">2.0 · </span>Локальная очередь и досылка MQTT.</p>
+                <p><span class="mobile-label">3.0 · </span>Досылку повторно проверили на объединённой системе с остановками брокера. <a href="#reliability">Условия прогона</a></p>
+              </article>
+            </div>
+            <figure class="proof-figure">
+              <a href="assets/img/hmi-panel-30.webp" data-asset="panel"><img src="assets/img/hmi-panel-30.webp" data-asset="panel" width="1280" height="800" loading="lazy" decoding="async" alt="Вкладка Щит GaugeVision 3.0 с несколькими зарегистрированными приборами"></a>
+              <figcaption><span class="stamp">Снимок пульта</span> Вкладка «Щит», лабораторная демонстрация GaugeVision 3.0. Читаемость каждой шкалы проверяют на месте.</figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="section reliability-section" id="reliability" aria-labelledby="reliability-title">
+        <div class="shell">
+          <span id="resilience" class="anchor-alias" aria-hidden="true"></span>
+          <div class="section-intro">
+            <h2 id="reliability-title">Что видит смена при сбое</h2>
+            <p>Индикатор камеры сообщает о свежести отсчёта. Индикатор доставки показывает, дошли ли уже собранные сообщения.</p>
+          </div>
+          <div class="reliability-layout">
+            <div>
+              <dl class="assurance">
+                <div><dt>Камера перестала давать кадры</dt><dd>Пульт отмечает устаревший отсчёт и его время. До первого пригодного кадра показывает «Нет данных».</dd></div>
+                <div><dt>Временно недоступен MQTT-брокер</dt><dd>Очередь сохраняет уже полученные сообщения и досылает их после восстановления, в пределах её настроек.</dd></div>
+                <div><dt>Видео и архив на площадке</dt><dd>Работу без доступа во внешнюю сеть проверили на стенде. Сегментацию и перечень разрешённых клиентов для Modbus TCP согласуют со станцией.</dd></div>
+              </dl>
+              <a class="text-link" href="#failure-controls" data-open-failure>Проверить отказ на демопульте <span aria-hidden="true">↑</span></a>
+            </div>
+            <aside class="lab-note" aria-labelledby="lab-heading">
+              <span class="stamp">Лабораторный прогон</span>
+              <h3 id="lab-heading">10 309 <small>из 10 309</small></h3>
+              <p>MQTT-сообщений доставлено за 61,9 минуты при шести остановках брокера по 60 секунд.</p>
+              <p class="fine">GaugeVision 3.0.0. Два синтетических источника, 12 приборов, CPU.</p>
+              <a class="text-link" href="https://github.com/EGRNEGR/GaugeVisionAI/blob/v3.0.0/reports/final_integration/SOAK_TEST_REPORT.md">Отчёт длительного прогона</a>
+            </aside>
+          </div>
+          <p class="boundary"><strong>Граница применения.</strong> GaugeVision ведёт наблюдение, архив и оповещает смену. Управление процессом, решения по эксплуатации и аварийная защита остаются за штатными системами и регламентами. Для промышленной эксплуатации нужна отдельная приёмка.</p>
+          <details class="paper-details" id="engineering">
+            <summary>Для инженеров · подключение, лицензии и отчёты</summary>
+            <div class="engineering-grid">
+              <div>
+                <h3>Подключение и условия</h3>
+                <p>Обмен с Ignition 8.3.10 подтвердили на одном лабораторном узле с пробной лицензией. Шлюз Modbus TCP предназначен для чтения. Для подключения вне loopback требуется список разрешённых клиентов.</p>
+                <p>Пилот можно провести на встроенном пульте GaugeVision без отдельной SCADA. Для внедрения действуют условия лицензирования выбранной SCADA и отдельно условия лицензии GaugeVision. Демо на сайте работает на синтетических данных без подключения к оборудованию.</p>
+                <p>Для пилота нужны ручная калибровка по кадру, полевая сверка и проверка целевой сети и оборудования.</p>
+                <ul class="source-links">
+                  <li><a href="https://github.com/EGRNEGR/GaugeVisionAI/blob/v3.0.0/reports/final_integration/SECURITY_FINAL_REPORT.md">Проверка безопасности</a></li>
+                  <li><a href="https://github.com/EGRNEGR/GaugeVisionAI/blob/v3.0.0/reports/final_integration/OFFLINE_DEPLOYMENT_REPORT.md">Автономное развёртывание</a></li>
+                  <li><a href="https://github.com/EGRNEGR/GaugeVisionAI/blob/v3.0.0/reports/final_integration/FINAL_ACCEPTANCE_REPORT.md">Итоговая приёмка 3.0</a></li>
+                  <li><a href="https://github.com/EGRNEGR/GaugeVisionAI/blob/v3.0.0/reports/final_integration/KNOWN_LIMITATIONS.md">Известные ограничения</a></li>
+                  <li><a href="https://github.com/EGRNEGR/GaugeVisionAI/blob/v3.0.0/LICENSE">Лицензия GaugeVision</a></li>
+                </ul>
+                <a class="text-link" href="#reliability" data-close-engineering>Свернуть подробности <span aria-hidden="true">↑</span></a>
+              </div>
+              <figure class="proof-figure">
+                <a href="assets/img/ignition-30.webp" data-asset="ignition"><img src="assets/img/ignition-30.webp" data-asset="ignition" width="1280" height="720" loading="lazy" decoding="async" alt="Ignition Perspective на стенде: плитки восьми приборов с показаниями, пустые слоты и график Tag Historian"></a>
+                <figcaption><span class="stamp">Снимок стенда</span> Ignition 8.3.10 Perspective, показания синтетического щита по Modbus TCP. Один узел, пробная лицензия.</figcaption>
+              </figure>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <section class="section economy-section" id="economy" aria-labelledby="economy-title">
+        <div class="shell">
+          <span id="economics" class="anchor-alias" aria-hidden="true"></span>
+          <div class="section-intro">
+            <h2 id="economy-title">Наблюдать сейчас.<br>Менять по плану.</h2>
+            <p>Начните с точек, где смене не хватает истории. Например, на группе манометров подачи можно собрать тренды и выбрать приборы, которые полезно обследовать первыми.</p>
+          </div>
+          <div class="decision-sheet">
+            <article><h3>Ручной обход</h3><p>Фиксирует показание в момент осмотра. Затраты зависят от частоты обходов и времени смены.</p></article>
+            <article><h3>Наблюдение камерой</h3><p>Даёт историю до замены существующих приборов. В смету входят камеры, размещение, сервер, наладка и обслуживание.</p></article>
+            <article><h3>Цифровые приборы</h3><p>Нужны там, где проект требует штатных измерений, регулирования или защиты. Смету определяют поставка, монтаж и требования площадки.</p></article>
+          </div>
+          <details class="paper-details calculator" id="calculator"><summary>Открыть калькулятор двух сценариев</summary>
+            <div class="calculator-inner">
+              <p>Сравните затраты на наблюдение камерой и замену точек на цифровые приборы. Суммы сценарные и редактируемые. Состав функций у вариантов различается.</p>
+              <form id="cost-form" novalidate>
+                <div class="field-grid">
+                  <label>Число точек <input name="points" type="number" min="1" max="10000" step="1" value="10" inputmode="numeric" required aria-describedby="cost-error"></label>
+                  <label>Точек в поле камеры <select name="group"><option value="1">1 · индивидуально</option><option value="2">2 · малая группа</option><option value="4" selected>4 · модельная группа</option><option value="8">8 · модельная группа</option></select></label>
+                  <label>Горизонт, лет <select name="years"><option value="1">1 год</option><option value="3" selected>3 года</option><option value="5">5 лет</option><option value="10">10 лет</option></select></label>
+                </div>
+                <p class="fine">Группировка зависит от расположения приборов, расстояния, света и читаемости шкал. Камер в расчёте всегда целое число.</p>
+                <details class="cost-details"><summary>Изменить затраты и посмотреть формулы</summary>
+                  <div class="field-grid">
+                    <label>Камера, ₽/шт. <input name="camera" type="number" min="0" max="10000000" step="1" required value="25000" aria-describedby="cost-error"></label>
+                    <label>Монтаж камеры, ₽/шт. <input name="install" type="number" min="0" max="10000000" step="1" required value="8000" aria-describedby="cost-error"></label>
+                    <label>Сервер, ₽ <input name="server" type="number" min="0" max="10000000" step="1" required value="150000" aria-describedby="cost-error"></label>
+                    <label>Наладка, ₽ <input name="setup" type="number" min="0" max="10000000" step="1" required value="50000" aria-describedby="cost-error"></label>
+                    <label>Обслуживание камеры, ₽/шт. в год <input name="cameraOps" type="number" min="0" max="10000000" step="1" required value="8000" aria-describedby="cost-error"></label>
+                    <label>Сопровождение узла, ₽/год <input name="nodeOps" type="number" min="0" max="10000000" step="1" required value="15000" aria-describedby="cost-error"></label>
+                    <label>Цифровой прибор с монтажом и ПНР, ₽/точка <input name="sensor" type="number" min="0" max="10000000" step="1" required value="104880" aria-describedby="cost-error"></label>
+                    <label>Обслуживание цифрового прибора, ₽/точка в год <input name="sensorOps" type="number" min="0" max="10000000" step="1" required value="8000" aria-describedby="cost-error"></label>
+                  </div>
+                  <p class="fine">Камеры = число точек ÷ точек в кадре с округлением вверх. Затраты = оборудование и запуск + годовое обслуживание × горизонт. Пример точки давления из <a href="https://github.com/EGRNEGR/GaugeVisionAI/blob/v3.0.0/app/spec_generator.py#L52-L63">стендового каталога</a>: 68 000 ₽ за прибор, 24 000 ₽ за монтаж и 14% на ПНР. Остальные суммы иллюстрируют расчёт.</p>
+                </details>
+                <p class="cost-error" id="cost-error" role="status" hidden></p>
+                <div id="cost-results" class="cost-results">
+                  <div><span>Наблюдение камерой</span><strong id="cost-optical">416 000 ₽</strong><p id="cost-optical-detail">3 камеры · 299 000 ₽ на запуск · 39 000 ₽/год на обслуживание.</p></div>
+                  <div><span>Плановая замена</span><strong id="cost-digital">1 288 800 ₽</strong><p id="cost-digital-detail">10 точек · 1 048 800 ₽ на запуск · 80 000 ₽/год на обслуживание.</p></div>
+                </div>
+              </form>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <section class="section pilot-section paper-rules" id="pilot" aria-labelledby="pilot-title">
+        <div class="shell">
+          <div class="section-intro">
+            <h2 id="pilot-title">Пилот на одном участке</h2>
+            <p>Предлагаем около десяти приборов из маршрута обхода и две недели наблюдения. Точки, срок и критерии согласуем с инженером станции.</p>
+          </div>
+          <ol class="pilot-ledger">
+            <li><h3>Выбрать точки</h3><p>Инженер станции определяет места, где смене важна история. Команда GaugeVision проверяет шкалы, условия съёмки и вариант размещения.</p></li>
+            <li><h3>Сверить со сменой</h3><p>Смена ведёт контрольные ручные отсчёты. Команда настраивает наблюдение, сверяет показания и проверяет индикацию на согласованном сценарии.</p></li>
+            <li><h3>Принять решение</h3><p>В отчёте по каждой точке будут ошибка считывания, доля пригодных отсчётов и время появления сигнала в контрольном сценарии.</p></li>
+          </ol>
+          <div class="pilot-close" id="contact">
+            <div><h3>Что получает станция</h3>
+              <ul class="takeaways">
+                <li>Историю между обходами на действующих приборах.</li>
+                <li>Тренд, события и выгрузку на одном пульте.</li>
+                <li>Видео и показания внутри локальной сети при согласованном развёртывании.</li>
+                <li>Отдельные состояния камеры и доставки, включая досылку MQTT в испытанном сценарии.</li>
+                <li>Возможность передачи показаний в SCADA по Modbus TCP после согласования.</li>
+              </ul>
+            </div>
+            <div class="pilot-action">
+              <a class="primary" href="https://github.com/EGRNEGR/GaugeVisionAI/issues/new?title=GaugeVision%20AI%20%E2%80%94%20%D0%BE%D0%B1%D1%81%D1%83%D0%B6%D0%B4%D0%B5%D0%BD%D0%B8%D0%B5%20%D0%BF%D0%B8%D0%BB%D0%BE%D1%82%D0%B0">Обсудить пилот <span aria-hidden="true">↗</span></a>
+              <p>Для обращения нужен аккаунт GitHub. Обсуждение публичное. Укажите общую задачу, материалы объекта передавайте по согласованному каналу.</p>
+              <a class="text-link" href="pilot-30.md" data-pilot-brief download>Скачать карточку пилота <span aria-hidden="true">↓</span></a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer class="footer">
+      <div class="shell footer-inner">
+        <span><strong>GaugeVision AI</strong> · v3.0.0</span>
+        <div><a href="#hero">В начало ↑</a><a href="https://github.com/EGRNEGR/GaugeVisionAI/releases/tag/v3.0.0">Материалы релиза ↗</a></div>
       </div>
-    </section>
-  </main>
-  <footer class="ed-footer">
-    <div class="ed-mast-inner"><strong>GaugeVision AI</strong><a href="engineering.html">Результаты испытаний и условия пилота</a><a href="showcase/index.html">Интерактивная презентация</a><a href="#panel">В начало ↑</a></div>
-  </footer>
-  <aside id="gv-tweaks" aria-label="Настройки внешнего вида"></aside>
-  <nav class="ed-stage-nav" aria-label="Управление выступлением" hidden>
-    <button type="button" data-show-action="first" title="Home">Начало</button>
-    <button type="button" data-show-action="prev" title="Стрелка влево">Назад</button>
-    <output aria-live="polite"></output>
-    <button type="button" data-show-action="next" title="Стрелка вправо">Далее</button>
-    <button type="button" data-show-action="play" title="Пробел или P">Пуск / пауза</button>
-    <button type="button" data-show-action="replay" title="R">Заново</button>
-    <button type="button" data-show-action="full" title="F">На весь экран</button>
-    <button type="button" data-show-action="backup" title="B">Резерв</button>
-    <button type="button" data-show-action="exit" title="Escape">Выход</button>
-  </nav>
-  <dialog class="ed-backup" id="ed-backup" aria-labelledby="ed-backup-title">
-    <form method="dialog"><button type="submit" class="ed-button ed-outline">Закрыть</button></form>
-    <h2 id="ed-backup-title">Запись работы пульта</h2>
-    <video controls playsinline preload="none" poster="assets/img/hmi-31-panel.jpg" src="assets/video/hmi-3.1-capture.webm"></video>
-    <p>Запись интерфейса 3.1 на лабораторном щите. Продолжите выступление с инженерного результата.</p>
-    <button class="ed-button ed-solid" type="button" data-show-action="skip">Перейти к заданию</button>
-  </dialog>
-  <noscript><p class="ed-noscript">Интерактивные сцены требуют JavaScript. Откройте <a href="engineering.html">результаты испытаний</a> или <a href="pilot-brief.md">карточку пилота</a>.</p></noscript>
-  <script src="js/content.js"></script>
-  <script src="js/util.js"></script>
-  <script src="js/optimizer-core.js"></script>
-  <script src="js/tweaks.js"></script>
-  <script src="js/media.js"></script>
-  <script src="js/marketing-model.js"></script>
-  <script src="js/marketing-scenes.js"></script>
-  <script src="js/marketing-show.js"></script>
+    </footer>
+  </div>
+  <script defer src="js/landing-30-data.js"></script>
+  <script defer src="js/landing-30.js"></script>
 </body>
 </html>
