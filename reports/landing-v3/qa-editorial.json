@@ -1,0 +1,243 @@
+{
+  "browser": "145.0.7632.6",
+  "viewports": {
+    "360": {
+      "height": 800,
+      "horizontal_overflow": 0
+    },
+    "390": {
+      "height": 844,
+      "horizontal_overflow": 0
+    },
+    "768": {
+      "height": 1024,
+      "horizontal_overflow": 0
+    },
+    "1440": {
+      "height": 900,
+      "horizontal_overflow": 0
+    },
+    "1920": {
+      "height": 1080,
+      "horizontal_overflow": 0
+    }
+  },
+  "desktop": {
+    "route_seconds": 4.77,
+    "decision_seconds": 4.84,
+    "csv_rows": 13,
+    "csv_name": "gaugevision-МН-01-0800-2000.csv"
+  },
+  "touch": {
+    "route_seconds": 5.84,
+    "decision_seconds": 5.95,
+    "csv_rows": 13,
+    "csv_name": "gaugevision-МН-01-0800-2000.csv"
+  },
+  "checks": {
+    "replay": "PASS",
+    "temperature_recent_csv": "PASS",
+    "empty_csv": "PASS",
+    "failure_modes": "PASS",
+    "live_cover_and_engineering_notebook": "PASS",
+    "engineering": "PASS",
+    "calculator": "PASS",
+    "pilot_card": "PASS",
+    "offline": "PASS",
+    "keyboard_reduced_motion": "PASS",
+    "console_and_http": "PASS",
+    "contrast_ratios": {
+      "primary_cta": 14.79,
+      "hero_text": 6.73,
+      "data_status": 9.12,
+      "chart_axis": 9.01
+    }
+  },
+  "profile": {
+    "executive-31.html-390": {
+      "median": {
+        "dcl_ms": 2618,
+        "load_ms": 4521,
+        "encoded_bytes": 903959,
+        "requests": 28,
+        "fcp_ms": 1224
+      },
+      "samples": [
+        {
+          "dcl_ms": 2384,
+          "load_ms": 4531,
+          "encoded_bytes": 903959,
+          "requests": 28,
+          "fcp_ms": 1224
+        },
+        {
+          "dcl_ms": 2338,
+          "load_ms": 4521,
+          "encoded_bytes": 903959,
+          "requests": 28,
+          "fcp_ms": 1220
+        },
+        {
+          "dcl_ms": 2618,
+          "load_ms": 4518,
+          "encoded_bytes": 903959,
+          "requests": 28,
+          "fcp_ms": 1332
+        },
+        {
+          "dcl_ms": 2640,
+          "load_ms": 4515,
+          "encoded_bytes": 903959,
+          "requests": 28,
+          "fcp_ms": 1420
+        },
+        {
+          "dcl_ms": 2724,
+          "load_ms": 4526,
+          "encoded_bytes": 903959,
+          "requests": 28,
+          "fcp_ms": 1172
+        }
+      ]
+    },
+    "index.html-390": {
+      "median": {
+        "dcl_ms": 1520,
+        "load_ms": 1968,
+        "encoded_bytes": 364429,
+        "requests": 15,
+        "fcp_ms": 1432
+      },
+      "samples": [
+        {
+          "dcl_ms": 1361,
+          "load_ms": 1942,
+          "encoded_bytes": 364429,
+          "requests": 15,
+          "fcp_ms": 1300
+        },
+        {
+          "dcl_ms": 1346,
+          "load_ms": 1968,
+          "encoded_bytes": 364429,
+          "requests": 15,
+          "fcp_ms": 1240
+        },
+        {
+          "dcl_ms": 1520,
+          "load_ms": 2167,
+          "encoded_bytes": 364429,
+          "requests": 15,
+          "fcp_ms": 1432
+        },
+        {
+          "dcl_ms": 1646,
+          "load_ms": 1971,
+          "encoded_bytes": 364429,
+          "requests": 15,
+          "fcp_ms": 1564
+        },
+        {
+          "dcl_ms": 1731,
+          "load_ms": 1960,
+          "encoded_bytes": 364429,
+          "requests": 15,
+          "fcp_ms": 1624
+        }
+      ]
+    },
+    "executive-31.html-1440": {
+      "median": {
+        "dcl_ms": 2718,
+        "load_ms": 4513,
+        "encoded_bytes": 903959,
+        "requests": 28,
+        "fcp_ms": 1392
+      },
+      "samples": [
+        {
+          "dcl_ms": 2718,
+          "load_ms": 4521,
+          "encoded_bytes": 903959,
+          "requests": 28,
+          "fcp_ms": 1400
+        },
+        {
+          "dcl_ms": 2694,
+          "load_ms": 4513,
+          "encoded_bytes": 903959,
+          "requests": 28,
+          "fcp_ms": 1392
+        },
+        {
+          "dcl_ms": 2812,
+          "load_ms": 4521,
+          "encoded_bytes": 903959,
+          "requests": 28,
+          "fcp_ms": 1392
+        },
+        {
+          "dcl_ms": 2849,
+          "load_ms": 4507,
+          "encoded_bytes": 903959,
+          "requests": 28,
+          "fcp_ms": 1368
+        },
+        {
+          "dcl_ms": 2346,
+          "load_ms": 4499,
+          "encoded_bytes": 903959,
+          "requests": 28,
+          "fcp_ms": 1320
+        }
+      ]
+    },
+    "index.html-1440": {
+      "median": {
+        "dcl_ms": 1734,
+        "load_ms": 2136,
+        "encoded_bytes": 364429,
+        "requests": 15,
+        "fcp_ms": 1628
+      },
+      "samples": [
+        {
+          "dcl_ms": 1835,
+          "load_ms": 1942,
+          "encoded_bytes": 364429,
+          "requests": 15,
+          "fcp_ms": 1744
+        },
+        {
+          "dcl_ms": 1824,
+          "load_ms": 1938,
+          "encoded_bytes": 364429,
+          "requests": 15,
+          "fcp_ms": 1748
+        },
+        {
+          "dcl_ms": 1734,
+          "load_ms": 2151,
+          "encoded_bytes": 364429,
+          "requests": 15,
+          "fcp_ms": 1628
+        },
+        {
+          "dcl_ms": 1681,
+          "load_ms": 2267,
+          "encoded_bytes": 364429,
+          "requests": 15,
+          "fcp_ms": 1584
+        },
+        {
+          "dcl_ms": 1675,
+          "load_ms": 2136,
+          "encoded_bytes": 364429,
+          "requests": 15,
+          "fcp_ms": 1592
+        }
+      ]
+    }
+  },
+  "offline_file_bundle": "PASS"
+}
