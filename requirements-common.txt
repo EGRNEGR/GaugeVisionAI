@@ -1,4 +1,4 @@
-# GaugeVision AI 3.1, Python 3.12
+# GaugeVision AI 4.0, Python 3.12
 fastapi>=0.163.2,<0.164
 starlette>=1.9,<2
 pydantic>=2.14.1,<3

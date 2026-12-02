@@ -11,21 +11,26 @@ GaugeVision AI — слой данных SQLite (aiosqlite).
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import csv
 import datetime as _dt
 import io
 import json
 import math
 import uuid
-from typing import Any, Iterable
+from typing import Any, AsyncIterator, Iterable
 
 import aiosqlite
 
-from . import config
+from . import config, db_migrations
 from .security import decrypt_source_url, encrypt_source_url
 
 _lock = asyncio.Lock()
 _conn: aiosqlite.Connection | None = None
+# Второе соединение только для чтения (WAL: читатель не блокирует писателя и наоборот). Тяжёлые аналитические
+# запросы идут через него, поэтому запись телеметрии не ждёт, пока считается статистика за месяц истории.
+_rlock = asyncio.Lock()
+_rconn: aiosqlite.Connection | None = None
 
 
 # ---------------------------------------------------------------------------
@@ -305,6 +310,37 @@ async def _get_conn() -> aiosqlite.Connection:
     return _conn
 
 
+async def _get_read_conn() -> aiosqlite.Connection | None:
+    """Соединение только для чтения (`mode=ro`, `query_only`); `None`, если открыть не удалось."""
+    global _rconn
+    if _rconn is None:
+        await _get_conn()  # гарантирует существование файла БД и режим WAL
+        try:
+            uri = config.get_db_path().resolve().as_uri() + "?mode=ro"
+            conn = await aiosqlite.connect(uri, uri=True, timeout=30)
+            conn.row_factory = aiosqlite.Row
+            await conn.execute("PRAGMA query_only=ON")
+            await conn.execute("PRAGMA busy_timeout=5000")
+            await conn.execute("PRAGMA temp_store=MEMORY")
+            await conn.execute("PRAGMA cache_size=-16000")
+            _rconn = conn
+        except Exception:  # noqa: BLE001 - читатель необязателен, работаем через основное соединение
+            return None
+    return _rconn
+
+
+@contextlib.asynccontextmanager
+async def _reader() -> AsyncIterator[aiosqlite.Connection]:
+    """Читающее соединение под собственной блокировкой; при недоступности — основное под `_lock` (как раньше)."""
+    async with _rlock:
+        rconn = await _get_read_conn()
+        if rconn is not None:
+            yield rconn
+            return
+    async with _lock:
+        yield await _get_conn()
+
+
 async def init_db() -> None:
     """Создаёт/открывает БД, применяет схему, сбрасывает статусы камер."""
     async with _lock:
@@ -359,14 +395,27 @@ async def init_db() -> None:
             """SELECT c.* FROM cameras c LEFT JOIN instruments i ON i.id = c.id
                WHERE i.id IS NULL ORDER BY c.created_at ASC""")
         for cam in await cur.fetchall():
-            await _insert_primary_instrument(conn, dict(cam))
+            # история калибровки для таких приборов заполняется миграцией (origin = backfill)
+            await _insert_primary_instrument(conn, dict(cam), record_history=False)
+        await conn.commit()
+        # версионируемые миграции (DATA-01): копия перед изменением непустой базы, откат при ошибке
+        await db_migrations.apply_pending(conn, config.get_db_path(), backup=config.DB_BACKUP_BEFORE_MIGRATION)
+        # интервалы недостоверности, оставшиеся открытыми при остановке сервера, закрываются по последней отметке
+        await conn.execute("UPDATE quality_intervals SET closed = 1 WHERE closed = 0")
         # после перезапуска сервера ни один поток ещё не подключён
         await conn.execute("UPDATE cameras SET status = 'offline'")
         await conn.commit()
 
 
 async def close_db() -> None:
-    global _conn, _lock
+    global _conn, _lock, _rconn, _rlock
+    async with _rlock:
+        if _rconn is not None:
+            try:
+                await _rconn.close()
+            finally:
+                _rconn = None
+    _rlock = asyncio.Lock()
     async with _lock:
         if _conn is not None:
             try:
@@ -448,7 +497,8 @@ async def _next_gauge_slot(conn: aiosqlite.Connection, source_id: str) -> int:
     return k
 
 
-async def _insert_primary_instrument(conn: aiosqlite.Connection, cam: dict[str, Any]) -> None:
+async def _insert_primary_instrument(conn: aiosqlite.Connection, cam: dict[str, Any], *,
+                                     record_history: bool = True) -> None:
     now = utcnow_iso()
     calib = _json_obj(cam.get("calibration"))
     thr = _json_obj(cam.get("thresholds"))
@@ -464,6 +514,8 @@ async def _insert_primary_instrument(conn: aiosqlite.Connection, cam: dict[str, 
          json.dumps(thr, ensure_ascii=False),
          await _allocate_modbus_slot(conn, cam["id"]), cam.get("created_at") or now, now),
     )
+    if record_history:
+        await _record_calibration_revision(conn, cam["id"])
 
 
 async def list_instruments(source_id: str | None = None) -> list[dict[str, Any]]:
@@ -511,6 +563,7 @@ async def create_instrument(
              json.dumps(thr, ensure_ascii=False), await _allocate_modbus_slot(conn, iid),
              await _next_gauge_slot(conn, source_id), now, now),
         )
+        await _record_calibration_revision(conn, iid)
         await conn.commit()
     return await get_instrument(iid)  # type: ignore[return-value]
 
@@ -523,6 +576,25 @@ def _scale_part(calib: dict[str, Any]) -> dict[str, Any]:
     """Параметры шкалы без ROI: их изменение означает новую ревизию калибровки."""
     full = {**DEFAULT_CALIBRATION, **(calib or {})}
     return {k: v for k, v in full.items() if k != "roi"}
+
+
+async def _record_calibration_revision(conn: aiosqlite.Connection, instrument_id: str, *,
+                                       origin: str = "runtime") -> None:
+    """Фиксирует текущую ревизию калибровки прибора в неизменяемой `calibration_history` (INSERT OR IGNORE:
+    уже записанная ревизия не перезаписывается — смена шкалы не переписывает прошлое)."""
+    cur = await conn.execute(
+        "SELECT calibration, calibration_meta, thresholds, calibration_rev FROM instruments WHERE id = ?",
+        (instrument_id,))
+    row = await cur.fetchone()
+    if row is None:
+        return
+    now = utcnow_iso()
+    await conn.execute(
+        """INSERT OR IGNORE INTO calibration_history
+           (instrument_id, rev, calibration, calibration_meta, thresholds, effective_from, recorded_at, origin)
+           VALUES (?,?,?,?,?,?,?,?)""",
+        (instrument_id, int(row["calibration_rev"] or 0), row["calibration"], row["calibration_meta"] or "{}",
+         row["thresholds"], now, now, origin))
 
 
 async def _update_instrument_locked(conn: aiosqlite.Connection, instrument_id: str,
@@ -549,6 +621,8 @@ async def _update_instrument_locked(conn: aiosqlite.Connection, instrument_id: s
     upd["updated_at"] = utcnow_iso()
     await conn.execute(f"UPDATE instruments SET {', '.join(f'{k} = ?' for k in upd)} WHERE id = ?",
                        [*upd.values(), instrument_id])
+    if "calibration_rev" in upd:
+        await _record_calibration_revision(conn, instrument_id)
 
 
 async def update_instrument(instrument_id: str, patch: dict[str, Any]) -> dict[str, Any] | None:
@@ -577,6 +651,20 @@ async def update_instrument(instrument_id: str, patch: dict[str, Any]) -> dict[s
     return await get_instrument(instrument_id)
 
 
+_HISTORY_AUX_TABLES = ("reading_rollups", "quality_intervals")
+
+
+async def _purge_instrument_history(conn: aiosqlite.Connection, instrument_ids: list[str], *,
+                                    with_calibration: bool = False) -> None:
+    """Удаляет производные от истории данные прибора (агрегаты, интервалы недостоверности) вместе с сырой
+    историей. История ревизий калибровки удаляется только вместе с самим прибором."""
+    for iid in instrument_ids:
+        for tbl in _HISTORY_AUX_TABLES:
+            await conn.execute(f"DELETE FROM {tbl} WHERE instrument_id = ?", (iid,))
+        if with_calibration:
+            await conn.execute("DELETE FROM calibration_history WHERE instrument_id = ?", (iid,))
+
+
 async def delete_instrument(instrument_id: str) -> bool:
     """Удаляет дополнительный прибор и его историю; основной удаляется только вместе с источником."""
     async with _lock:
@@ -586,6 +674,7 @@ async def delete_instrument(instrument_id: str) -> bool:
         if row is None or row["is_primary"]:
             return False
         await conn.execute("DELETE FROM readings WHERE instrument_id = ?", (instrument_id,))
+        await _purge_instrument_history(conn, [instrument_id], with_calibration=True)
         await conn.execute("DELETE FROM instruments WHERE id = ?", (instrument_id,))
         await conn.commit()
         return True
@@ -690,7 +779,10 @@ async def set_camera_status(cam_id: str, status: str) -> None:
 async def delete_camera(cam_id: str) -> bool:
     async with _lock:
         conn = await _get_conn()
+        cur_ids = await conn.execute("SELECT id FROM instruments WHERE source_id = ?", (cam_id,))
+        inst_ids = [r["id"] for r in await cur_ids.fetchall()]
         await conn.execute("DELETE FROM readings WHERE camera_id = ?", (cam_id,))
+        await _purge_instrument_history(conn, inst_ids or [cam_id], with_calibration=True)
         cur = await conn.execute("DELETE FROM cameras WHERE id = ?", (cam_id,))
         await conn.commit()
         return cur.rowcount > 0
@@ -716,9 +808,15 @@ def _clean_float(v: Any) -> float | None:
         return None
 
 
-async def insert_readings(rows: Iterable[tuple[Any, ...]]) -> None:
+async def insert_readings(rows: Iterable[tuple[Any, ...]]) -> int:
     """Батч-запись отсчётов: (camera_id, timestamp, value, raw_angle, status_level[, unit, run_id
-    [, instrument_id, calibration_rev]]); без instrument_id отсчёт принадлежит основному прибору."""
+    [, instrument_id, calibration_rev[, quality, confidence, source_ts, measurement_key, vision_engine,
+    vision_profile]]]); без instrument_id отсчёт принадлежит основному прибору.
+
+    Идемпотентность: строка с уже существующим `measurement_key` пропускается (`ON CONFLICT DO NOTHING`),
+    повтор той же пачки не создаёт дублей. Возвращает число действительно вставленных строк.
+    Несуществующие данные пишутся как NULL, а не как «0»/«normal» (NaN/Inf в value/angle → NULL).
+    """
     norm_rows = []
     for r in rows:
         if len(r) == 5:
@@ -731,18 +829,25 @@ async def insert_readings(rows: Iterable[tuple[Any, ...]]) -> None:
             cam_id, ts, val, ang, lv, unit, run_id = r[:7]
         inst_id = r[7] if len(r) > 7 and r[7] else cam_id
         cal_rev = r[8] if len(r) > 8 else None
-        norm_rows.append((cam_id, ts, _clean_float(val), _clean_float(ang), lv, unit, run_id, inst_id, cal_rev))
+        extra = tuple(r[9:15]) + (None,) * max(0, 6 - len(r[9:15]))
+        quality, conf, source_ts, mkey, ve, vp = extra[:6]
+        norm_rows.append((cam_id, ts, _clean_float(val), _clean_float(ang), lv, unit, run_id, inst_id, cal_rev,
+                          quality, _clean_float(conf), source_ts, mkey, ve, vp))
     if not norm_rows:
-        return
+        return 0
     async with _lock:
         conn = await _get_conn()
+        before = conn.total_changes
         await conn.executemany(
             """INSERT INTO readings (camera_id, timestamp, value, raw_angle, status_level, unit, run_id,
-                                     instrument_id, calibration_rev)
-               VALUES (?,?,?,?,?,?,?,?,?)""",
+                                     instrument_id, calibration_rev, quality, confidence, source_ts,
+                                     measurement_key, vision_engine, vision_profile)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+               ON CONFLICT DO NOTHING""",
             norm_rows,
         )
         await conn.commit()
+        return conn.total_changes - before
 
 
 async def get_history(camera_id: str, limit: int = config.HISTORY_DEFAULT_LIMIT,
@@ -764,8 +869,7 @@ async def get_history(camera_id: str, limit: int = config.HISTORY_DEFAULT_LIMIT,
         clauses.append("value IS NOT NULL")
     where_sql = " AND ".join(clauses)
     params.append(int(limit))
-    async with _lock:
-        conn = await _get_conn()
+    async with _reader() as conn:
         cur = await conn.execute(
             f"""SELECT id, camera_id, instrument_id, timestamp, value, raw_angle, status_level, unit, run_id,
                        calibration_rev
@@ -791,8 +895,7 @@ async def get_trend(camera_id: str, since: _dt.datetime, step_s: float,
     q_params: dict[str, Any] = {"cam": camera_id, "since": since_iso, "step": float(step_s)}
     if until_iso:
         q_params["until"] = until_iso
-    async with _lock:
-        conn = await _get_conn()
+    async with _reader() as conn:
         cur = await conn.execute(
             f"""SELECT CAST((julianday(timestamp) - julianday(:since)) * 86400.0 / :step + 1e-6 AS INTEGER) AS b,
                        MIN(value) AS vmin, MAX(value) AS vmax, AVG(value) AS vavg, COUNT(*) AS n,
@@ -1011,19 +1114,400 @@ async def clear_history(camera_id: str) -> None:
     async with _lock:
         conn = await _get_conn()
         await conn.execute("DELETE FROM readings WHERE instrument_id = ?", (camera_id,))
+        await _purge_instrument_history(conn, [camera_id])
         await conn.commit()
+
+
+def _iso_ms(dt: _dt.datetime) -> str:
+    return dt.astimezone(_dt.timezone.utc).isoformat(timespec="milliseconds")
+
+
+_ROLLUP_UPSERT = """
+INSERT INTO reading_rollups
+    (instrument_id, bucket_start, bucket_s, calibration_rev, n, vmin, vmax, vsum, n_warning, n_alert,
+     first_ts, last_ts, invalid_s)
+SELECT COALESCE(instrument_id, camera_id) AS iid,
+       strftime('%Y-%m-%dT%H:%M:%S+00:00', (CAST(strftime('%s', timestamp) AS INTEGER) / :b) * :b, 'unixepoch'),
+       :b,
+       COALESCE(calibration_rev, -1),
+       COUNT(*), MIN(value), MAX(value), SUM(value),
+       SUM(CASE status_level WHEN 'warning' THEN 1 ELSE 0 END),
+       SUM(CASE status_level WHEN 'alert' THEN 1 ELSE 0 END),
+       MIN(timestamp), MAX(timestamp), NULL
+FROM readings
+WHERE timestamp >= :lo AND timestamp < :hi AND value IS NOT NULL
+GROUP BY iid, (CAST(strftime('%s', timestamp) AS INTEGER) / :b), COALESCE(calibration_rev, -1)
+ON CONFLICT (instrument_id, bucket_s, bucket_start, calibration_rev) DO UPDATE SET
+    n = n + excluded.n,
+    vmin = MIN(vmin, excluded.vmin),
+    vmax = MAX(vmax, excluded.vmax),
+    vsum = vsum + excluded.vsum,
+    n_warning = n_warning + excluded.n_warning,
+    n_alert = n_alert + excluded.n_alert,
+    first_ts = MIN(first_ts, excluded.first_ts),
+    last_ts = MAX(last_ts, excluded.last_ts)
+"""
+
+_ROLLUP_INVALID_S = """
+UPDATE reading_rollups SET invalid_s = (
+    SELECT COALESCE(SUM(MAX(0.0,
+        MIN(CAST(strftime('%s', q.end_ts) AS REAL), CAST(strftime('%s', reading_rollups.bucket_start) AS REAL) + bucket_s)
+        - MAX(CAST(strftime('%s', q.start_ts) AS REAL), CAST(strftime('%s', reading_rollups.bucket_start) AS REAL)))), 0.0)
+    FROM quality_intervals q
+    WHERE q.instrument_id = reading_rollups.instrument_id
+      AND q.end_ts >= reading_rollups.bucket_start AND q.start_ts < strftime('%Y-%m-%dT%H:%M:%S+00:00',
+          CAST(strftime('%s', reading_rollups.bucket_start) AS INTEGER) + bucket_s, 'unixepoch'))
+WHERE bucket_s = :b AND bucket_start >= :lo_b AND bucket_start < :hi_b
+"""
+
+
+async def rollup_and_prune_readings(keep_days: int, *, bucket_s: int | None = None,
+                                    now: _dt.datetime | None = None, chunk_hours: int = 24) -> dict[str, int]:
+    """Сворачивает сырые отсчёты старше `keep_days` суток в почасовые агрегаты и удаляет их.
+
+    Агрегат сохраняет n, min, max, сумму (среднее = vsum / n), число отсчётов warning/alert, первую и
+    последнюю метки и долю недостоверного времени (`invalid_s` из `quality_intervals`), поэтому кратковременное
+    превышение уставки не теряется при удалении сырых строк. Граница среза выравнивается ВНИЗ до границы корзины,
+    корзина сворачивается целиком; запись агрегатов и удаление сырых строк — в одной транзакции на фрагмент
+    (`chunk_hours`), между фрагментами блокировка БД отпускается, чтобы не останавливать запись телеметрии.
+    Повторный вызов идемпотентен (пустой срез); запоздавшие строки старой корзины добавляются к агрегату.
+    """
+    b = int(bucket_s or config.HISTORY_ROLLUP_BUCKET_S)
+    now = now or _dt.datetime.now(_dt.timezone.utc)
+    cutoff_dt = now - _dt.timedelta(days=keep_days)
+    cutoff_epoch = int(cutoff_dt.timestamp()) // b * b
+    cutoff_iso = _iso_ms(_dt.datetime.fromtimestamp(cutoff_epoch, _dt.timezone.utc))
+    out = {"readings_deleted": 0, "buckets_written": 0, "chunks": 0}
+    chunk_s = max(b, int(chunk_hours * 3600) // b * b)
+    while True:
+        async with _lock:
+            conn = await _get_conn()
+            cur = await conn.execute("SELECT MIN(timestamp) FROM readings WHERE timestamp < ?", (cutoff_iso,))
+            row = await cur.fetchone()
+            if row is None or row[0] is None:
+                break
+            try:
+                first = _dt.datetime.fromisoformat(str(row[0]).replace("Z", "+00:00"))
+                if first.tzinfo is None:
+                    first = first.replace(tzinfo=_dt.timezone.utc)
+            except ValueError:
+                # нечитаемая метка: удаляем строку без агрегата, чтобы не зациклиться (счётчик в отчёте)
+                cur = await conn.execute("DELETE FROM readings WHERE timestamp = ?", (row[0],))
+                await conn.commit()
+                out["readings_deleted"] += cur.rowcount or 0
+                continue
+            lo_epoch = int(first.timestamp()) // b * b
+            hi_epoch = min(cutoff_epoch, lo_epoch + chunk_s)
+            lo_iso = _iso_ms(_dt.datetime.fromtimestamp(lo_epoch, _dt.timezone.utc))
+            hi_iso = _iso_ms(_dt.datetime.fromtimestamp(hi_epoch, _dt.timezone.utc))
+            lo_b = _dt.datetime.fromtimestamp(lo_epoch, _dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S+00:00")
+            hi_b = _dt.datetime.fromtimestamp(hi_epoch, _dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S+00:00")
+            await conn.execute("BEGIN IMMEDIATE")
+            try:
+                cur = await conn.execute(_ROLLUP_UPSERT, {"b": b, "lo": lo_iso, "hi": hi_iso})
+                out["buckets_written"] += cur.rowcount or 0
+                await conn.execute(_ROLLUP_INVALID_S, {"b": b, "lo_b": lo_b, "hi_b": hi_b})
+                cur = await conn.execute("DELETE FROM readings WHERE timestamp < ?", (hi_iso,))
+                out["readings_deleted"] += cur.rowcount or 0
+                await conn.commit()
+            except BaseException:
+                await conn.rollback()
+                raise
+            out["chunks"] += 1
+        await asyncio.sleep(0)
+    return out
 
 
 async def prune_history(keep_days: int = 90) -> int:
-    """Удаляет отсчёты старше `keep_days` суток; возвращает число удалённых строк."""
-    cutoff = (_dt.datetime.now(_dt.timezone.utc) - _dt.timedelta(days=keep_days)).isoformat()
+    """Срок хранения сырой истории: сырые отсчёты старше `keep_days` суток сворачиваются в агрегаты
+    (`rollup_and_prune_readings`) и удаляются; устаревшие агрегаты, интервалы недостоверности, телеметрия
+    вне реестра и снимки прогноза удаляются по своим срокам. Возвращает число удалённых строк."""
+    rolled = await rollup_and_prune_readings(keep_days)
+    now = _dt.datetime.now(_dt.timezone.utc)
+    cutoff = _iso_ms(now - _dt.timedelta(days=keep_days))
+    agg_cutoff = _iso_ms(now - _dt.timedelta(days=max(keep_days, config.HISTORY_ROLLUP_KEEP_DAYS)))
     async with _lock:
         conn = await _get_conn()
-        cur = await conn.execute("DELETE FROM readings WHERE timestamp < ?", (cutoff,))
         cur2 = await conn.execute("DELETE FROM instrument_readings WHERE timestamp < ?", (cutoff,))
         cur3 = await conn.execute("DELETE FROM predictive_snapshots WHERE computed_at < ?", (cutoff,))
+        cur4 = await conn.execute("DELETE FROM reading_rollups WHERE bucket_start < ?", (agg_cutoff,))
+        cur5 = await conn.execute("DELETE FROM quality_intervals WHERE closed = 1 AND end_ts < ?", (agg_cutoff,))
         await conn.commit()
-        return (cur.rowcount or 0) + (cur2.rowcount or 0) + (cur3.rowcount or 0)
+        return int(rolled["readings_deleted"]) + sum(c.rowcount or 0 for c in (cur2, cur3, cur4, cur5))
+
+
+async def get_rollups(instrument_id: str, *, since_iso: str | None = None, until_iso: str | None = None,
+                      limit: int = 10000) -> list[dict[str, Any]]:
+    """Почасовые агрегаты истории прибора (хронологически). `mean = vsum / n`; корзина без достоверных отсчётов
+    агрегата не имеет — её недостоверность описана в `quality_intervals`."""
+    clauses, params = ["instrument_id = ?"], [instrument_id]
+    if since_iso:
+        clauses.append("bucket_start >= ?")
+        params.append(since_iso)
+    if until_iso:
+        clauses.append("bucket_start <= ?")
+        params.append(until_iso)
+    params.append(int(limit))
+    async with _reader() as conn:
+        cur = await conn.execute(
+            f"""SELECT instrument_id, bucket_start, bucket_s, calibration_rev, n, vmin, vmax, vsum, n_warning,
+                       n_alert, first_ts, last_ts, invalid_s FROM reading_rollups
+                WHERE {' AND '.join(clauses)} ORDER BY bucket_start ASC, calibration_rev ASC LIMIT ?""", params)
+        rows = await cur.fetchall()
+    out = []
+    for r in rows:
+        d = dict(r)
+        d["mean"] = (d["vsum"] / d["n"]) if d["n"] and d["vsum"] is not None else None
+        out.append(d)
+    return out
+
+
+async def upsert_quality_intervals(rows: Iterable[dict[str, Any]]) -> int:
+    """Запись интервалов недостоверности (см. `quality_log.QualityIntervalTracker`). Ключ — (прибор, начало)."""
+    data = [(r["instrument_id"], r["start_ts"], r["end_ts"], r.get("quality_state"), r.get("reason"),
+             r.get("reason_class"), r.get("calibration_rev"), int(r.get("n_samples") or 1),
+             1 if r.get("closed") else 0) for r in rows]
+    if not data:
+        return 0
+    async with _lock:
+        conn = await _get_conn()
+        await conn.executemany(
+            """INSERT INTO quality_intervals
+               (instrument_id, start_ts, end_ts, quality_state, reason, reason_class, calibration_rev,
+                n_samples, closed)
+               VALUES (?,?,?,?,?,?,?,?,?)
+               ON CONFLICT (instrument_id, start_ts) DO UPDATE SET
+                   end_ts = excluded.end_ts, n_samples = excluded.n_samples, closed = excluded.closed,
+                   quality_state = excluded.quality_state, reason = excluded.reason,
+                   reason_class = excluded.reason_class""", data)
+        await conn.commit()
+    return len(data)
+
+
+async def list_quality_intervals(instrument_id: str, *, since_iso: str | None = None,
+                                 until_iso: str | None = None, limit: int = 1000) -> list[dict[str, Any]]:
+    clauses, params = ["instrument_id = ?"], [instrument_id]
+    if since_iso:
+        clauses.append("end_ts >= ?")
+        params.append(since_iso)
+    if until_iso:
+        clauses.append("start_ts <= ?")
+        params.append(until_iso)
+    params.append(int(limit))
+    async with _reader() as conn:
+        cur = await conn.execute(
+            f"SELECT * FROM quality_intervals WHERE {' AND '.join(clauses)} ORDER BY start_ts ASC LIMIT ?", params)
+        return [dict(r) for r in await cur.fetchall()]
+
+
+async def get_calibration_history(instrument_id: str) -> list[dict[str, Any]]:
+    """Неизменяемая история ревизий калибровки прибора по возрастанию `rev`. `effective_from = NULL` — время
+    начала действия неизвестно (ревизия существовала до введения истории)."""
+    async with _reader() as conn:
+        cur = await conn.execute(
+            "SELECT * FROM calibration_history WHERE instrument_id = ? ORDER BY rev ASC", (instrument_id,))
+        rows = await cur.fetchall()
+    out = []
+    for r in rows:
+        d = dict(r)
+        d["calibration"] = _json_obj(d.get("calibration"))
+        d["calibration_meta"] = _json_obj(d.get("calibration_meta"))
+        d["thresholds"] = _json_obj(d.get("thresholds"))
+        out.append(d)
+    return out
+
+
+async def backup_now(target: Any = None) -> dict[str, Any]:
+    """Согласованная копия действующей БД (онлайн, без остановки записи) с проверкой `integrity_check`.
+    Без `target` — `<каталог БД>/backups/<имя>-manual-<время>.db`. Существующие файлы не затираются."""
+    from pathlib import Path
+
+    db_file = config.get_db_path()
+    path = Path(target) if target else (db_file.parent / "backups" /
+                                        f"{db_file.stem}-manual-{db_migrations._utc_now_compact()}.db")
+    async with _lock:
+        conn = await _get_conn()
+        await conn.commit()
+        await db_migrations.backup_database(conn, path)
+    info = db_migrations.verify_database_file(path)
+    return {"path": str(path), "size_bytes": path.stat().st_size, **info}
+
+
+async def check_consistency() -> list[dict[str, Any]]:
+    """Проверка инвариантов данных (только чтение). Возвращает список нарушений `{code, count, detail}`; пусто — норма.
+
+    Инварианты: у каждого источника есть ровно один основной прибор; калибровка и уставки основного прибора совпадают
+    с `cameras` (двойной источник истины, синхронизируется вручную); строки `readings` ссылаются на существующий
+    прибор и не имеют `calibration_rev` больше текущей ревизии; слоты Modbus и `gauge_slot` уникальны; ревизия
+    прибора имеет запись в `calibration_history`; значения `readings.value` конечны.
+    """
+    problems: list[dict[str, Any]] = []
+
+    async def q(sql: str, params: tuple = ()) -> list[aiosqlite.Row]:
+        cur = await conn.execute(sql, params)
+        return await cur.fetchall()
+
+    def add(code: str, rows: list[Any], detail: str) -> None:
+        if rows:
+            problems.append({"code": code, "count": len(rows), "detail": detail, "examples": [str(r[0]) for r in rows[:5]]})
+
+    async with _reader() as conn:
+        add("camera_without_primary_instrument",
+            await q("SELECT c.id FROM cameras c LEFT JOIN instruments i ON i.id = c.id AND i.is_primary = 1 "
+                    "WHERE i.id IS NULL"), "источник без основного прибора")
+        add("instrument_without_camera",
+            await q("SELECT i.id FROM instruments i LEFT JOIN cameras c ON c.id = i.source_id WHERE c.id IS NULL"),
+            "прибор без источника")
+        add("reading_without_instrument",
+            await q("SELECT DISTINCT COALESCE(instrument_id, camera_id) FROM readings r WHERE NOT EXISTS "
+                    "(SELECT 1 FROM instruments i WHERE i.id = COALESCE(r.instrument_id, r.camera_id))"),
+            "отсчёты удалённого или неизвестного прибора")
+        add("reading_calibration_rev_from_future",
+            await q("SELECT DISTINCT r.instrument_id FROM readings r JOIN instruments i ON i.id = r.instrument_id "
+                    "WHERE r.calibration_rev IS NOT NULL AND r.calibration_rev > i.calibration_rev"),
+            "ревизия калибровки отсчёта больше текущей ревизии прибора")
+        add("duplicate_modbus_slot",
+            await q("SELECT modbus_slot FROM instruments WHERE modbus_slot IS NOT NULL GROUP BY modbus_slot "
+                    "HAVING COUNT(*) > 1"), "повторяющийся слот Modbus")
+        add("missing_calibration_history",
+            await q("SELECT i.id FROM instruments i LEFT JOIN calibration_history h ON h.instrument_id = i.id "
+                    "AND h.rev = i.calibration_rev WHERE h.id IS NULL"),
+            "у текущей ревизии нет записи истории калибровки")
+        add("non_finite_value",
+            await q("SELECT id FROM readings WHERE value IS NOT NULL AND (value != value OR ABS(value) > 1e300)"),
+            "нефинитное значение в readings")
+        prim = await q("SELECT c.id, c.calibration AS cc, c.thresholds AS ct, i.calibration AS ic, i.thresholds AS it "
+                       "FROM cameras c JOIN instruments i ON i.id = c.id AND i.is_primary = 1")
+        diverged = []
+        for r in prim:
+            cc, ic = _json_obj(r["cc"]), _json_obj(r["ic"])
+            cc.pop("roi", None)
+            ic.pop("roi", None)
+            if {**DEFAULT_CALIBRATION, **cc} != {**DEFAULT_CALIBRATION, **ic} or                     {**DEFAULT_THRESHOLDS, **_json_obj(r["ct"])} != {**DEFAULT_THRESHOLDS, **_json_obj(r["it"])}:
+                diverged.append((r["id"],))
+        add("primary_instrument_diverged_from_camera", diverged,
+            "калибровка/уставки основного прибора расходятся с cameras (двойной источник истины)")
+    return problems
+
+
+async def set_state(key: str, value: Any) -> None:
+    """Сохраняет состояние подсистемы (JSON) под ключом, например `forecast_calibrator` или `ref:<прибор>:<ревизия>`."""
+    async with _lock:
+        conn = await _get_conn()
+        await conn.execute(
+            "INSERT INTO app_state (key, value, updated_at) VALUES (?,?,?) "
+            "ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
+            (key, json.dumps(value, ensure_ascii=False), utcnow_iso()))
+        await conn.commit()
+
+
+async def get_state(key: str) -> Any | None:
+    """Состояние по ключу; `None`, если не сохранено или повреждено (повреждение не бросает исключение)."""
+    async with _reader() as conn:
+        cur = await conn.execute("SELECT value FROM app_state WHERE key = ?", (key,))
+        row = await cur.fetchone()
+    if row is None:
+        return None
+    try:
+        return json.loads(row["value"])
+    except (TypeError, json.JSONDecodeError):
+        return None
+
+
+async def delete_state(key: str) -> bool:
+    async with _lock:
+        conn = await _get_conn()
+        cur = await conn.execute("DELETE FROM app_state WHERE key = ?", (key,))
+        await conn.commit()
+        return (cur.rowcount or 0) > 0
+
+
+async def get_instrument_series_ext(instrument_id: str, *, since_iso: str, until_iso: str | None = None,
+                                    limit: int = 5000) -> list[dict[str, Any]]:
+    """Достоверные отсчёты прибора с качеством: `{t, value, confidence, quality, calibration_rev}` по возрастанию
+    времени, только текущей ревизии калибровки (как `get_instrument_series`). `confidence`/`quality` — `None` у строк
+    до миграции 2. Недостоверные периоды (причины) — в `list_quality_intervals`."""
+    clauses = ["COALESCE(r.instrument_id, r.camera_id) = ?", "r.timestamp >= ?", "r.value IS NOT NULL"]
+    params: list[Any] = [instrument_id, since_iso]
+    if until_iso:
+        clauses.append("r.timestamp <= ?")
+        params.append(until_iso)
+    params.append(int(limit))
+    async with _reader() as conn:
+        cur = await conn.execute(
+            f"""SELECT r.timestamp, r.value, r.confidence, r.quality, r.calibration_rev
+                FROM readings r LEFT JOIN instruments i ON i.id = COALESCE(r.instrument_id, r.camera_id)
+                WHERE {' AND '.join(clauses)}
+                  AND (i.id IS NULL OR COALESCE(r.calibration_rev, 0) = i.calibration_rev)
+                ORDER BY r.timestamp ASC, r.id ASC LIMIT ?""", params)
+        rows = await cur.fetchall()
+    out = []
+    for r in rows:
+        try:
+            t = _dt.datetime.fromisoformat(str(r["timestamp"]).replace("Z", "+00:00"))
+            if t.tzinfo is None:
+                t = t.replace(tzinfo=_dt.timezone.utc)
+        except ValueError:
+            continue
+        out.append({"t": t.timestamp(), "value": r["value"], "confidence": r["confidence"], "quality": r["quality"],
+                    "calibration_rev": r["calibration_rev"]})
+    return out
+
+
+async def get_quality_summary(instrument_id: str, *, since_iso: str, until_iso: str,
+                              low_confidence: float = 0.5) -> dict[str, Any]:
+    """Сводка качества прибора за окно: число достоверных отсчётов, доля низкой уверенности, время недостоверности
+    по причинам. Доли — `None`, если знаменатель неизвестен (нет отсчётов с уверенностью / нулевое окно)."""
+    t0 = _dt.datetime.fromisoformat(since_iso)
+    t1 = _dt.datetime.fromisoformat(until_iso)
+    window_s = max(0.0, (t1 - t0).total_seconds())
+    async with _reader() as conn:
+        cur = await conn.execute(
+            """SELECT COUNT(*) AS n, COUNT(confidence) AS n_conf, AVG(confidence) AS mean_conf,
+                      SUM(CASE WHEN confidence IS NOT NULL AND confidence < ? THEN 1 ELSE 0 END) AS n_low
+               FROM readings WHERE COALESCE(instrument_id, camera_id) = ? AND timestamp >= ? AND timestamp <= ?
+                 AND value IS NOT NULL""", (float(low_confidence), instrument_id, since_iso, until_iso))
+        r = await cur.fetchone()
+        cur = await conn.execute(
+            """SELECT reason, start_ts, end_ts FROM quality_intervals
+               WHERE instrument_id = ? AND end_ts >= ? AND start_ts <= ?""", (instrument_id, since_iso, until_iso))
+        ivs = await cur.fetchall()
+    by_reason: dict[str, float] = {}
+    for iv in ivs:
+        try:
+            a = max(t0, _dt.datetime.fromisoformat(iv["start_ts"]))
+            b = min(t1, _dt.datetime.fromisoformat(iv["end_ts"]))
+        except ValueError:
+            continue
+        key = iv["reason"] or "unknown"
+        by_reason[key] = by_reason.get(key, 0.0) + max(0.0, (b - a).total_seconds())
+    invalid_s = sum(by_reason.values())
+    n_conf = int(r["n_conf"] or 0)
+    return {
+        "instrument_id": instrument_id, "window_s": window_s, "n_valid": int(r["n"] or 0), "n_with_confidence": n_conf,
+        "mean_confidence": None if not n_conf else float(r["mean_conf"]),
+        "low_confidence_share": None if not n_conf else float(r["n_low"] or 0) / n_conf,
+        "low_confidence_threshold": float(low_confidence),
+        "invalid_s": invalid_s, "invalid_share": None if window_s <= 0 else min(1.0, invalid_s / window_s),
+        "invalid_by_reason_s": by_reason,
+    }
+
+
+async def get_schema_info() -> dict[str, Any]:
+    """Версия схемы, журнал миграций и число строк таблиц (для диагностики и приёмки)."""
+    async with _reader() as conn:
+        version = await db_migrations.get_user_version(conn)
+        cur = await conn.execute("SELECT version, name, applied_at FROM schema_migrations ORDER BY version")
+        applied = [dict(r) for r in await cur.fetchall()]
+        counts = await db_migrations.table_counts(conn)
+    async with _lock:  # режимы журнала и синхронизации — свойства основного (пишущего) соединения
+        wconn = await _get_conn()
+        cur = await wconn.execute("PRAGMA journal_mode")
+        jm = (await cur.fetchone())[0]
+        cur = await wconn.execute("PRAGMA synchronous")
+        sync = (await cur.fetchone())[0]
+    return {"user_version": version, "latest_version": db_migrations.LATEST_VERSION, "applied": applied,
+            "table_counts": counts, "journal_mode": jm, "synchronous": sync}
 
 
 async def insert_instrument_readings(rows: Iterable[tuple[Any, ...]]) -> int:
@@ -1119,8 +1603,7 @@ async def get_period_reading_stats(
         GROUP BY cid
     """
     all_params = params + id_params + params + id_params
-    async with _lock:
-        conn = await _get_conn()
+    async with _reader() as conn:
         cur = await conn.execute(sql, all_params)
         rows = await cur.fetchall()
 
@@ -1226,8 +1709,7 @@ async def list_events_in_period(
         clauses.append("cam_id = ?")
         params.append(cam_id)
     params.append(int(limit))
-    async with _lock:
-        conn = await _get_conn()
+    async with _reader() as conn:
         cur = await conn.execute(
             f"""SELECT id, ts, kind, cam_id, cam_name, level, prev_level, value, unit,
                        setpoint, setpoint_value, text, has_frame, acked, acked_ts, acked_by,
@@ -1470,12 +1952,31 @@ async def list_audit_log(limit: int = 100) -> list[dict[str, Any]]:
 # ---------------------------------------------------------------------------
 # Унифицированная выгрузка временных рядов (multi-gauge ready) для Predictive Analytics
 # ---------------------------------------------------------------------------
+def _parse_utc_ts(iso_str: str | None) -> float | None:
+    if not iso_str:
+        return None
+    s = str(iso_str).strip()
+    if not s:
+        return None
+    try:
+        if s.endswith("Z"):
+            s = s[:-1] + "+00:00"
+        dt = _dt.datetime.fromisoformat(s)
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=_dt.timezone.utc)
+        return dt.timestamp()
+    except ValueError:
+        return None
+
+
 async def get_instrument_series(
     instrument_ids: list[str] | None = None,
     *,
     since_iso: str,
     until_iso: str | None = None,
     max_per_instrument: int = 360,
+    calibration_revs: dict[str, int | None] | None = None,
+    units: dict[str, str | None] | None = None,
 ) -> dict[str, list[tuple[float, float]]]:
     """
     Возвращает хронологические временные ряды `(unix_ts, value)` по `instrument_id`
@@ -1486,12 +1987,28 @@ async def get_instrument_series(
     (`readings.calibration_rev`, NULL = ревизия 0): после смены шкалы ряд начинается заново, и прогноз
     не видит ложного скачка. Строки приборов вне реестра (стенд `instrument_readings`, удалённые
     приборы) не фильтруются — калибровки у них нет.
+
+    MATH-FIX-01 (P-02): `calibration_revs[iid]` — ревизия, для которой строится расчёт; строки `readings` другой
+    ревизии отбрасываются, даже если ревизия в реестре уже сменилась во время расчёта (тогда ряд пуст — расчёт
+    получает «недостаточно данных», а не склейку шкал). `units[iid]` — единица прибора: строки с другой записанной
+    единицей (NULL — не известна, не фильтруется) отбрасываются. Фильтры применяются до прореживания.
     """
-    clauses = ["timestamp >= ?", "value IS NOT NULL"]
-    params: list[Any] = [since_iso]
-    if until_iso:
-        clauses.append("timestamp <= ?")
-        params.append(until_iso)
+    since_ts = _parse_utc_ts(since_iso)
+    until_ts = _parse_utc_ts(until_iso)
+
+    def _build_where(prefix: str) -> tuple[str, list[Any]]:
+        ts_c = f"{prefix}timestamp"
+        val_c = f"{prefix}value"
+        cls = [
+            f"julianday({ts_c}) IS NOT NULL",
+            f"(julianday({ts_c}) + 1e-8) >= julianday(?)",
+            f"{val_c} IS NOT NULL",
+        ]
+        prms: list[Any] = [since_iso]
+        if until_iso:
+            cls.append(f"(julianday({ts_c}) - 1e-8) <= julianday(?)")
+            prms.append(until_iso)
+        return " AND ".join(cls), prms
 
     id_clause_r = ""
     id_clause_ir = ""
@@ -1502,48 +2019,56 @@ async def get_instrument_series(
         id_clause_ir = f" AND instrument_id IN ({ph})"
         id_params = list(instrument_ids)
 
-    where_sql = " AND ".join(clauses)
-    where_sql_r = " AND ".join(f"r.{c}" for c in clauses)
+    where_sql_r, params_r = _build_where("r.")
+    where_sql, params_ir = _build_where("")
     sql = f"""
-        SELECT iid, ts, val FROM (
+        SELECT iid, ts, val, rid, rev, unit FROM (
             SELECT COALESCE(r.instrument_id, r.camera_id) AS iid, r.timestamp AS ts, r.value AS val,
-                   r.id AS rid
+                   r.id AS rid, COALESCE(r.calibration_rev, 0) AS rev, r.unit AS unit
             FROM readings r
             LEFT JOIN instruments i ON i.id = COALESCE(r.instrument_id, r.camera_id)
             WHERE {where_sql_r}{id_clause_r}
               AND (i.id IS NULL OR COALESCE(r.calibration_rev, 0) = i.calibration_rev)
             UNION ALL
-            SELECT instrument_id AS iid, timestamp AS ts, value AS val, id AS rid
+            SELECT instrument_id AS iid, timestamp AS ts, value AS val, id AS rid, NULL AS rev, unit
             FROM instrument_readings WHERE {where_sql}{id_clause_ir}
         )
-        ORDER BY iid ASC, ts ASC, rid ASC
+        ORDER BY iid ASC, julianday(ts) ASC, rid ASC
     """
-    all_params = params + id_params + params + id_params
-    async with _lock:
-        conn = await _get_conn()
+    all_params = params_r + id_params + params_ir + id_params
+    async with _reader() as conn:
         cur = await conn.execute(sql, all_params)
         rows = await cur.fetchall()
 
-    raw_map: dict[str, list[tuple[float, float]]] = {}
+    raw_map: dict[str, list[tuple[float, int, float]]] = {}
+    want_rev = calibration_revs or {}
+    want_unit = units or {}
     for r in rows:
         val = _clean_float(r["val"])
         if val is None:
             continue
-        ts_str = str(r["ts"] or "").strip()
-        if not ts_str:
+        iid_s = str(r["iid"])
+        exp_rev = want_rev.get(iid_s)
+        if exp_rev is not None and r["rev"] is not None and int(r["rev"]) != int(exp_rev):
             continue
-        try:
-            dt = _dt.datetime.fromisoformat(ts_str.replace("Z", "+00:00"))
-            if dt.tzinfo is None:
-                dt = dt.replace(tzinfo=_dt.timezone.utc)
-            raw_map.setdefault(str(r["iid"]), []).append((dt.timestamp(), val))
-        except ValueError:
+        exp_unit = want_unit.get(iid_s)
+        if exp_unit and r["unit"] and str(r["unit"]) != str(exp_unit):
             continue
+        pt_ts = _parse_utc_ts(r["ts"])
+        if pt_ts is None:
+            continue
+        if since_ts is not None and pt_ts < since_ts:
+            continue
+        if until_ts is not None and pt_ts > until_ts:
+            continue
+        raw_map.setdefault(iid_s, []).append((pt_ts, int(r["rid"] or 0), val))
 
     # Равномерное прореживание только при превышении max_per_instrument с сохранением краёв
     lim = max(16, int(max_per_instrument))
     out: dict[str, list[tuple[float, float]]] = {}
-    for iid, pts in raw_map.items():
+    for iid, raw_pts in raw_map.items():
+        raw_pts.sort(key=lambda p: (p[0], p[1]))
+        pts = [(p[0], p[2]) for p in raw_pts]
         if len(pts) <= lim:
             out[iid] = pts
         else:
@@ -1588,8 +2113,8 @@ async def upsert_passport(passport: dict[str, Any]) -> dict[str, Any]:
                    instrument_id, camera_id, gauge_slot, code, name, group_name, gauge_type, unit,
                    criticality_class, criticality_weight, hazardous_zone, mandatory_regulation,
                    install_year, verification_due_date, custom_capex_rub, custom_downtime_risk_rub_yr,
-                   notes, updated_at
-               ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                   notes, updated_at, equipment_id
+               ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
                ON CONFLICT(instrument_id) DO UPDATE SET
                    camera_id = excluded.camera_id,
                    gauge_slot = excluded.gauge_slot,
@@ -1607,6 +2132,7 @@ async def upsert_passport(passport: dict[str, Any]) -> dict[str, Any]:
                    custom_capex_rub = excluded.custom_capex_rub,
                    custom_downtime_risk_rub_yr = excluded.custom_downtime_risk_rub_yr,
                    notes = excluded.notes,
+                   equipment_id = excluded.equipment_id,
                    updated_at = excluded.updated_at""",
             (
                 iid,
@@ -1627,6 +2153,7 @@ async def upsert_passport(passport: dict[str, Any]) -> dict[str, Any]:
                 passport.get("custom_downtime_risk_rub_yr"),
                 str(passport.get("notes") or ""),
                 now,
+                (str(passport["equipment_id"]).strip() or None) if passport.get("equipment_id") else None,
             ),
         )
         await conn.commit()

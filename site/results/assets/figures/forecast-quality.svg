@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="828pt" height="374.4pt" viewBox="0 0 828 374.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <title>На горизонте H30 прогноз пропустил большую часть пробоев</title>
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:title>На горизонте H30 прогноз пропустил большую часть пробоев</dc:title>
+    <dc:description>82 промышленных ряда; архивный ретроспективный протокол с ограничениями разделения данных.</dc:description>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.11.2, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 374.4
+L 828 374.4
+L 828 0
+L 0 0
+z
+" style="fill: #191e20"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 115.92 303.264
+L 786.6 303.264
+L 786.6 93.6
+L 115.92 93.6
+z
+" style="fill: #191e20"/>
+   </g>
+   <g id="patch_3">
+    <path d="M 115.92 103.130182
+L 606.027394 103.130182
+L 606.027394 181.614032
+L 115.92 181.614032
+z
+" clip-path="url(#pa74462129d)" style="fill: #708d88"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 115.92 215.249968
+L 166.89168 215.249968
+L 166.89168 293.733818
+L 115.92 293.733818
+z
+" clip-path="url(#pa74462129d)" style="fill: #e7bb82"/>
+   </g>
+   <g id="matplotlib.axis_1"/>
+   <g id="matplotlib.axis_2">
+    <g id="ytick_1">
+     <g id="line2d_1"/>
+     <g id="text_1">
+      <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: end; fill: #bec8c6" x="112.42" y="146.551248" transform="rotate(-0 112.42 146.551248)">Precision</text>
+     </g>
+    </g>
+    <g id="ytick_2">
+     <g id="line2d_2"/>
+     <g id="text_2">
+      <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: end; fill: #bec8c6" x="112.42" y="258.671034" transform="rotate(-0 112.42 258.671034)">Recall</text>
+     </g>
+    </g>
+   </g>
+   <g id="text_3">
+    <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #f0f3ed" x="618.280079" y="144.969763" transform="rotate(-0 618.280079 144.969763)">76,73 % (122/159)</text>
+   </g>
+   <g id="text_4">
+    <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #f0f3ed" x="179.144365" y="257.089549" transform="rotate(-0 179.144365 257.089549)">7,98 % (122/1528)</text>
+   </g>
+  </g>
+  <g id="text_5">
+   <text style="font-weight: 700; font-size: 18px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #f0f3ed" x="33.12" y="33.696" transform="rotate(-0 33.12 33.696)">На горизонте H30 прогноз пропустил большую часть пробоев</text>
+  </g>
+  <g id="text_6">
+   <text style="font-size: 10.4px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #bec8c6" x="33.12" y="59.904" transform="rotate(-0 33.12 59.904)">82 промышленных ряда; архивный ретроспективный протокол с ограничениями разделения данных.</text>
+  </g>
+  <g id="text_7">
+   <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #bec8c6" x="33.12" y="354.1824" transform="rotate(-0 33.12 354.1824)">Источник: math.json / historical_forecast, ревизия 142f540. Независимый набор IND-DATA-01 остаётся BLOCKED.</text>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="pa74462129d">
+   <rect x="115.92" y="93.6" width="670.68" height="209.664"/>
+  </clipPath>
+ </defs>
+</svg>

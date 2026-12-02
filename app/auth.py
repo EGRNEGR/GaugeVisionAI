@@ -68,10 +68,24 @@ def hash_token(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
+_FALSY = ("0", "false", "no", "off")
+_TRUTHY = ("1", "true", "yes", "on")
+_warned_malformed: set[str] = set()
+
+
 def is_auth_required() -> bool:
+    """Аутентификация отключается только явным 0/false/no/off; любое иное значение — включена.
+
+    Раньше опечатка («ture», «maybe») молча отключала вход и выдавала всем роль admin (IND-SEC-005)."""
     env = os.environ.get("GAUGEVISION_AUTH_REQUIRED")
     if env is not None:
-        return env.strip().lower() in ("1", "true", "yes", "on")
+        val = env.strip().lower()
+        if val in _FALSY:
+            return False
+        if val not in _TRUTHY and val not in _warned_malformed:
+            _warned_malformed.add(val)
+            logger.warning("GAUGEVISION_AUTH_REQUIRED=%r не распознано — аутентификация остаётся включённой", env)
+        return True
     return config.AUTH_REQUIRED
 
 
@@ -88,14 +102,15 @@ def initial_credentials_path() -> Path:
 
 
 def _is_known_default(password: str) -> bool:
-    return password in config.KNOWN_DEFAULT_PASSWORDS
+    return (password in config.KNOWN_DEFAULT_PASSWORDS
+            or hashlib.sha256(password.encode()).hexdigest() in config.LEGACY_DEMO_PASSWORD_DIGESTS)
 
 
 async def bootstrap_default_users() -> list[str]:
     """
     Идемпотентно создаёт локальные учётные записи (operator / engineer / admin) при старте.
 
-    В деморежиме используются пароли из окружения (по умолчанию — стендовые из `.env.example`).
+    В деморежиме используются пароли из окружения или случайные значения процесса.
     Вне деморежима известные стендовые пароли и пустые значения не принимаются: для каждой
     новой учётной записи генерируется случайный пароль, который однократно записывается в
     `initial_credentials.txt` рядом с БД (права 0600). Возвращает имена созданных записей.

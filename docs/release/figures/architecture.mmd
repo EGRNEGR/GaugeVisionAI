@@ -1,0 +1,10 @@
+flowchart LR
+  n0["Камеры<br/>RTSP / WSS"]
+  n1["Обработка кадра<br/>GaugePipeline"]
+  n2["Сервис измерений<br/>GaugeService"]
+  n3["История<br/>SQLite"]
+  n4["Пульт и АСУ ТП<br/>HTTP / WS / шлюз"]
+  n0 --> n1
+  n1 --> n2
+  n2 --> n3
+  n2 --> n4

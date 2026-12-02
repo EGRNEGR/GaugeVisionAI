@@ -1,0 +1,132 @@
+{
+  "schema": "gv.public-evidence-manifest/1",
+  "note": "Hash of each curated public extraction. Source identifiers refer to lab originals and revision anchors.",
+  "files": [
+    {
+      "path": "acceptance.csv",
+      "sha256": "75fc0ffc3097df849ff560f4a46f1fc8d442baa561864fc376c06ab1dec1e6fa",
+      "source": "acceptance_pilot_ready.json",
+      "sha": "87d6749"
+    },
+    {
+      "path": "acceptance_history.csv",
+      "sha256": "be8977b24dcb9dd9619f78d75180a9a34ace8379d178b1fbeb0b28f645d7f25f",
+      "source": "source identifiers in file",
+      "sha": "revision identifiers in file"
+    },
+    {
+      "path": "cv.csv",
+      "sha256": "975633362b84de2581d21d75944a3308bd410ad3ef26bc1cd4e2b87063148ff4",
+      "source": "baseline_summary.json; comparison_summary.json; replay JSON",
+      "sha": "historical 2.0, 3.0, 3.1, C2"
+    },
+    {
+      "path": "defects.csv",
+      "sha256": "7e54f803060fd25841a469b33c7330263effb903d3f5a8d74b69bc6a0bb3e94c",
+      "source": "DEFECT_RESOLUTION_REGISTER.csv",
+      "sha": "87d6749, 63063de"
+    },
+    {
+      "path": "defects_prior.csv",
+      "sha256": "0222518482f58787eef3824aba78a92ea053f94b05b23bec60bf69e9d780c451",
+      "source": "source identifiers in file",
+      "sha": "revision identifiers in file"
+    },
+    {
+      "path": "historical_e2e.json",
+      "sha256": "af60e963ebbaaa13476530b511ef0c3eb0ab117d3d13f515c415bd9708e64699",
+      "source": "source identifiers in file",
+      "sha": "revision identifiers in file"
+    },
+    {
+      "path": "historical_requirements.csv",
+      "sha256": "7c92db14c5157b4c39c8ed000d8ba029496c7bf68914870b103eb3d3007eb3e4",
+      "source": "source identifiers in file",
+      "sha": "revision identifiers in file"
+    },
+    {
+      "path": "math.json",
+      "sha256": "1a26013e9253d3ef7eede88e3b67bb2424c6f8d088d0bcc00de62fa46cfd9cbd",
+      "source": "Independent mathematical acceptance and historical experiments",
+      "sha": "87d6749 and historical revisions"
+    },
+    {
+      "path": "offline.csv",
+      "sha256": "309db37b37f55f70f43dd1d1ceb202e8eac2d42936d1160520160b028266d396",
+      "source": "CV-PERF-01 final-baseline-primary-metrics.json and candidate",
+      "sha": "CV-PERF-01, baseline 142f540 family"
+    },
+    {
+      "path": "perf.csv",
+      "sha256": "9e2b06353dd0e1f1f0fd6a2659b598662e2dd39d69495fa18ac9a5c806188ccf",
+      "source": "FINAL_PERFORMANCE_ACCEPTANCE.md; corrected per-run JSON",
+      "sha": "142f540, 6c4fe47, C4 experimental"
+    },
+    {
+      "path": "perf_c4.csv",
+      "sha256": "dbd9ee2b7ca104a952a1fdb92f68040cbb11c4511d6eb41bc4e0e6e4794ce8d3",
+      "source": "FINAL_PERFORMANCE_ACCEPTANCE.md; final-c4",
+      "sha": "254e411 family"
+    },
+    {
+      "path": "perf_runs.csv",
+      "sha256": "89f5bd5bf2d573ec60543fc11132de6f05d179ec83fc500d778b5b19fde2632e",
+      "source": "FINAL_PERFORMANCE_ACCEPTANCE.md; corrected per-run JSON",
+      "sha": "142f540, 6c4fe47"
+    },
+    {
+      "path": "pilot.json",
+      "sha256": "28b55bb1186bf98eb22ac693379bec7ec2478aea8e72c4d5a96f89718c39b77d",
+      "source": "FINAL_CANDIDATE_MANIFEST.json",
+      "sha": "63063de"
+    },
+    {
+      "path": "pytest.csv",
+      "sha256": "07d34e611340052779891debf2d4b8223bf2284ac04fac98da05b68ce348ce1d",
+      "source": "FINAL_CANDIDATE_MANIFEST.json; VERIFIED_PRODUCT_CLAIMS.md; historical reports",
+      "sha": "142f540..63063de"
+    },
+    {
+      "path": "scale.csv",
+      "sha256": "088a487ba02e5c3bfbc58644d2932dd6bf02d6991edec50497541e0775dd2fba",
+      "source": "source identifiers in file",
+      "sha": "revision identifiers in file"
+    },
+    {
+      "path": "scale_by_directory.csv",
+      "sha256": "26ef701b56ea21b57ed1dbea03c251419714b8ec93fdced1f81d32e8bdfb91b6",
+      "source": "source identifiers in file",
+      "sha": "revision identifiers in file"
+    },
+    {
+      "path": "soak.json",
+      "sha256": "3cd73c4fe93e061349cd784fc3e5be2ed57b01ef4aadad3221d35a08a322840b",
+      "source": "pilot_precision_60m result and RTSP recovery check",
+      "sha": "63063de"
+    },
+    {
+      "path": "soak_history.csv",
+      "sha256": "4f503e9212453594525254fa9e6a60f505764a65049c5d74144567eaaf3fc43c",
+      "source": "source identifiers in file",
+      "sha": "revision identifiers in file"
+    },
+    {
+      "path": "soak_samples.csv",
+      "sha256": "e15cc0284f3720b4b3ae7e4a56989ab41546b517d86caadb58c9e3fab8d4722b",
+      "source": "pilot_precision_60m result JSON, sampled telemetry",
+      "sha": "63063de"
+    },
+    {
+      "path": "versions.csv",
+      "sha256": "f41755e6df0e1cb4c87034f4bf79c5bc67f1869868824f52410dc399c22c5579",
+      "source": "git ls-tree",
+      "sha": "full Git SHAs in each row"
+    },
+    {
+      "path": "public_validation.json",
+      "source": "Public release validation",
+      "sha": "63063dee739aff880374ff384a55d7cb4c99080c",
+      "sha256": "3bac301d6f5a0a12ab9b068e02ad622c8f0c75fa21d7d03006b26864e7547027"
+    }
+  ]
+}

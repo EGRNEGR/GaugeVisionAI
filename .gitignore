@@ -41,6 +41,9 @@ Thumbs.db
 # Secrets and JS deps
 .env.*
 !.env.example
+!docs/evidence/**/*.csv
+!site/results/**/*.csv
+/wheels/
 node_modules/
 .autopilot/serve.*
 
@@ -50,3 +53,6 @@ desktop.ini
 
 # Локальные пути стендовых инструментов валидации
 reports/remediation/tests/.validation_tools.json
+
+*.db-shm
+*.db-wal

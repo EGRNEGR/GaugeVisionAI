@@ -1,0 +1,10 @@
+flowchart LR
+  n0["История<br/>gaugevision.db"]
+  n1["Очередь<br/>store_forward.db"]
+  n2["Онлайн-копии<br/>SQLite backup API"]
+  n3["Проверка копий<br/>SHA-256 и целостность"]
+  n4["Восстановление<br/>проверка обеих БД"]
+  n0 --> n2
+  n1 --> n2
+  n2 --> n3
+  n3 --> n4

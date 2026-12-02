@@ -1,0 +1,37 @@
+{
+  "schema": "gv.public-slice-verification/1",
+  "candidate": "63063dee739aff880374ff384a55d7cb4c99080c",
+  "public_parent": "d1071c1da7784a4291e34d912a55c34e8d04f43c",
+  "environment": "Windows, Python 3.12.9, CPU, ISO working copy, without redistributable model weights",
+  "pytest": {
+    "passed": 381,
+    "skipped": 4,
+    "failed": 0,
+    "subtests_passed": 22,
+    "rc": 0,
+    "weights_unavailable": "Neural inference requires authorized artifacts"
+  },
+  "acceptance": {
+    "PASS": 55,
+    "PARTIAL": 2,
+    "BLOCKED": 7,
+    "FAIL": 0,
+    "rc": 0
+  },
+  "authz": {
+    "routes": 87,
+    "unexpected_public": 0,
+    "unclassified": 0,
+    "docs_exposed": 0,
+    "rc": 0
+  },
+  "diagnose_edge": {
+    "OK": 9,
+    "WARN": 9,
+    "ERROR": 0,
+    "rc": 0
+  },
+  "pip_check": {
+    "rc": 0
+  }
+}

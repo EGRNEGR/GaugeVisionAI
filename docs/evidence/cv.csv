@@ -1,0 +1,43 @@
+version,metric,numerator,denominator,value,unit,source,protocol
+2.0,localized,222,315,70.4762,pct,baseline_summary.json,industrial_primary
+2.0,accepted,183,315,58.0952,pct,baseline_summary.json,industrial_primary
+2.0,mae_fs,,183,6.829,pct,baseline_summary.json,industrial_primary
+2.0,p95_fs,,183,47.9142,pct,baseline_summary.json,industrial_primary
+2.0,gross_gt10,22,183,12.0219,pct,baseline_summary.json,industrial_primary
+2.0,reject_unusable,260,300,86.6667,pct,baseline_summary.json,industrial_primary
+v7,localized,249,315,79.0476,pct,final_v7_summary.json,industrial_primary
+v7,accepted,206,315,65.3968,pct,final_v7_summary.json,industrial_primary
+v7,mae_fs,,206,5.8182,pct,final_v7_summary.json,industrial_primary
+v7,p95_fs,,206,32.9459,pct,final_v7_summary.json,industrial_primary
+v7,gross_gt10,23,206,11.165,pct,final_v7_summary.json,industrial_primary
+v7,reject_unusable,294,300,98.0,pct,final_v7_summary.json,industrial_primary
+3.0,localized,249,315,79.05,pct,comparison_summary.json,architecture_primary
+3.0,accepted,210,315,66.67,pct,comparison_summary.json,architecture_primary
+3.0,mae_fs,,210,5.82,pct,comparison_summary.json,architecture_primary
+3.0,p95_fs,,210,32.71,pct,comparison_summary.json,architecture_primary
+3.0,gross_gt10,24,210,11.43,pct,comparison_summary.json,architecture_primary
+3.0,localized,878,985,89.14,pct,comparison_summary.json,architecture_final
+3.0,accepted,726,985,73.71,pct,comparison_summary.json,architecture_final
+3.0,mae_fs,,726,5.12,pct,comparison_summary.json,architecture_final
+3.0,p95_fs,,726,31.79,pct,comparison_summary.json,architecture_final
+3.0,gross_gt10,89,726,12.26,pct,comparison_summary.json,architecture_final
+3.0,reject_unusable,294,300,98.0,pct,comparison_summary.json,architecture_unusable
+3.1,localized,249,315,79.05,pct,comparison_summary.json,architecture_primary
+3.1,accepted,248,315,78.73,pct,comparison_summary.json,architecture_primary
+3.1,mae_fs,,248,2.52,pct,comparison_summary.json,architecture_primary
+3.1,p95_fs,,248,6.38,pct,comparison_summary.json,architecture_primary
+3.1,gross_gt10,8,248,3.23,pct,comparison_summary.json,architecture_primary
+3.1,localized,878,985,89.14,pct,comparison_summary.json,architecture_final
+3.1,accepted,846,985,85.89,pct,comparison_summary.json,architecture_final
+3.1,mae_fs,,846,2.45,pct,comparison_summary.json,architecture_final
+3.1,p95_fs,,846,5.36,pct,comparison_summary.json,architecture_final
+3.1,gross_gt10,20,846,2.36,pct,comparison_summary.json,architecture_final
+3.1,reject_unusable,297,300,99.0,pct,comparison_summary.json,architecture_unusable
+3.1 replay,accepted,227,315,72.0635,pct,replay_v31.json,end_to_end_primary_C2
+3.1 replay,mae_fs,,227,1.6479,pct,replay_v31.json,end_to_end_primary_C2
+3.1 replay,p95_fs,,227,4.7839,pct,replay_v31.json,end_to_end_primary_C2
+3.1 replay,gross_gt10,3,227,1.3216,pct,replay_v31.json,end_to_end_primary_C2
+4.0 replay,accepted,227,315,72.0635,pct,replay_candidate.json,end_to_end_primary_C2
+4.0 replay,mae_fs,,227,1.6479,pct,replay_candidate.json,end_to_end_primary_C2
+4.0 replay,p95_fs,,227,4.7839,pct,replay_candidate.json,end_to_end_primary_C2
+4.0 replay,gross_gt10,3,227,1.3216,pct,replay_candidate.json,end_to_end_primary_C2

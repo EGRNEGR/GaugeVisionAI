@@ -1012,6 +1012,26 @@ class MqttAsyncAdapter:
 # ---------------------------------------------------------------------------
 # Единый фасад SCADA-шлюза
 # ---------------------------------------------------------------------------
+class BatchDelivery:
+    """Итог доставки пачки: истинен только при подтверждении всех сообщений (совместимо с bool).
+
+    `delivered` — сколько сообщений с начала пачки подтверждено брокером (по порядку seq_id):
+    Store-and-Forward помечает отправленными только их, чтобы повтор не дублировал уже принятые
+    записи после обрыва посреди пачки (IND-REL-002)."""
+
+    __slots__ = ("delivered", "total")
+
+    def __init__(self, delivered: int, total: int) -> None:
+        self.delivered = max(0, min(int(delivered), int(total)))
+        self.total = int(total)
+
+    def __bool__(self) -> bool:
+        return self.delivered >= self.total
+
+    def __repr__(self) -> str:
+        return f"BatchDelivery({self.delivered}/{self.total})"
+
+
 class ScadaGateway:
     """Координирует доставку пачек Store-and-Forward в MQTT 3.1.1 и Modbus TCP с идемпотентностью."""
 
@@ -1034,13 +1054,15 @@ class ScadaGateway:
         await self.modbus.stop()
         await self.mqtt.close()
 
-    async def deliver_batch(self, items: list[dict[str, Any]]) -> bool:
+    async def deliver_batch(self, items: list[dict[str, Any]]) -> BatchDelivery:
         """
         Доставляет пачку сообщений в MQTT (и локальный инспектор).
-        Возвращает False, если хотя бы одно сообщение не подтверждено брокером.
+        Результат ложен, если хотя бы одно сообщение не подтверждено брокером; `delivered` —
+        число подтверждённых сообщений с начала пачки.
         Поддерживает передачу доказательных кадров frame_blob и идемпотентность по event_uuid.
         """
         delivered_in_batch = 0
+        total = len(items)
         for item in items:
             ev_uuid = item.get("event_uuid")
             # Идемпотентная защита от повторной обработки при потере ACK/PUBACK (DEF-21)
@@ -1068,7 +1090,8 @@ class ScadaGateway:
 
             ok = await self.mqtt.publish(f"{ch}/{ptype}", payload, seq_id=item.get("seq_id"))
             if not ok:
-                return False
+                self.messages_delivered += delivered_in_batch
+                return BatchDelivery(delivered_in_batch, total)
 
             # Если к событию приложен доказательный кадр (DEF-06) — передаём его отдельным сообщением frame
             if isinstance(frame_blob, (bytes, bytearray)) and len(frame_blob) > 0:
@@ -1084,7 +1107,8 @@ class ScadaGateway:
                 }
                 ok_frm = await self.mqtt.publish(f"{ch}/frame", frame_msg, seq_id=item.get("seq_id"))
                 if not ok_frm:
-                    return False
+                    self.messages_delivered += delivered_in_batch
+                    return BatchDelivery(delivered_in_batch, total)
                 self.frames_delivered += 1
 
             if config.MQTT_ENABLED:
@@ -1093,7 +1117,7 @@ class ScadaGateway:
 
         self.batches_delivered += 1
         self.messages_delivered += delivered_in_batch
-        return True
+        return BatchDelivery(delivered_in_batch, total)
 
     def status(self) -> dict[str, Any]:
         return {

@@ -1,0 +1,10 @@
+flowchart LR
+  n0["Измерения<br/>состояние и возраст"]
+  n1["Modbus TCP<br/>регистры чтения"]
+  n2["Буфер доставки<br/>store-and-forward"]
+  n3["Ignition<br/>теги Modbus"]
+  n4["Брокер MQTT<br/>подтверждение QoS 1"]
+  n0 --> n1
+  n0 --> n2
+  n1 --> n3
+  n2 --> n4

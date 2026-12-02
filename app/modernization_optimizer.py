@@ -20,7 +20,7 @@ from typing import Any
 from . import config
 from .contracts import default_passport_for_instrument, resolve_instrument_identity
 from .db import utcnow_iso
-from .ilp_solver import IlpItem, solve_binary_ilp, solve_greedy_baseline
+from .ilp_solver import IlpItem, _is_cancelled, solve_binary_ilp, solve_greedy_baseline
 from .spec_generator import pick_digital_replacement
 
 OBJECTIVE_META: dict[str, str] = {
@@ -197,10 +197,82 @@ def build_modernization_candidates(
             "net_annual_effect_rub_yr": net_annual_effect_rub,
             "payback_years": payback_years,
             "risk_reduction_points": risk_reduction_points,
+            "economics_origin": {
+                "capex_source": (
+                    "instrument_passports.custom_capex_rub"
+                    if passport.get("custom_capex_rub") is not None
+                    else "spec_generator.DIGITAL_SENSOR_CATALOG + config.ECO_COMMISSIONING_RATE"
+                ),
+                "risk_avoided_source": (
+                    "instrument_passports.custom_downtime_risk_rub_yr"
+                    if passport.get("custom_downtime_risk_rub_yr") is not None
+                    else "spec_generator.DIGITAL_SENSOR_CATALOG"
+                ),
+                "rounds_savings_source": (
+                    "economics_config.rounds_savings_per_unit_rub"
+                    if eco_cfg.get("rounds_savings_per_unit_rub") is not None
+                    else "config.ECO_ROUNDS_SAVINGS_RUB_YR"
+                ),
+                "opex_source": (
+                    "economics_config.opex_per_sensor_rub_yr"
+                    if eco_cfg.get("opex_per_sensor_rub_yr") is not None
+                    else "config.ECO_OPEX_PER_SENSOR_RUB_YR"
+                ),
+                "demo_pricing": bool(eco_cfg.get("demo_pricing", config.is_demo_mode())),
+            },
         })
+
+    if candidates:
+        max_risk = max((_finite(c.get("risk_reduction_points"), 0.0) for c in candidates), default=1.0)
+        max_effect = max((max(0.0, _finite(c.get("net_annual_effect_rub_yr"), 0.0)) for c in candidates), default=1.0)
+        for c in candidates:
+            u_def = _compute_utility(
+                c,
+                objective="weighted_utility",
+                alpha_risk=0.65,
+                beta_economics=0.35,
+                max_risk=max_risk,
+                max_effect=max_effect,
+            )
+            c["utility_score"] = round(_finite(u_def, 0.0), 4)
 
     candidates.sort(key=lambda c: (-int(c["mandatory"]), -c["risk_reduction_points"], c["capex_rub"]))
     return candidates
+
+
+def mandatory_scope_check(
+    *,
+    dispatch_overview: dict[str, Any],
+    candidates: list[dict[str, Any]],
+    mandatory_ids: set[str] | None,
+    excluded_ids: set[str] | None = None,
+    group_filter: str = "all",
+) -> dict[str, Any]:
+    """MATH-FIX-01 (M-04): проверка, что каждая обязательная по запросу позиция попала в задачу.
+
+    По одному снимку `dispatch_overview` и списку кандидатов:
+      • `unknown` — ID нет среди приборов → статус `invalid_input`;
+      • `out_of_scope` — прибор есть, но исключён фильтром группы (или иной предварительной фильтрацией) →
+        `infeasible`: обязательность нельзя выполнить в заданной области, ослаблять её молча нельзя;
+      • `conflicts` — ID одновременно обязателен и исключён → `infeasible`.
+    Обязательность по паспорту действует внутри выбранной пользователем группы (область плана).
+    """
+    mand = {str(x) for x in (mandatory_ids or set())}
+    excl = {str(x) for x in (excluded_ids or set())}
+    known: dict[str, dict[str, Any]] = {}
+    for raw in dispatch_overview.get("instruments") or []:
+        known[resolve_instrument_identity(raw).instrument_id] = raw
+    in_task = {str(c["instrument_id"]) for c in candidates}
+    unknown = sorted(mand - set(known))
+    out_of_scope = sorted((mand & set(known)) - in_task)
+    conflicts = sorted(mand & excl)
+    reasons = ([f"обязательный ID «{i}» не найден среди приборов" for i in unknown]
+               + [f"обязательный «{i}» исключён фильтром группы «{group_filter}»" for i in out_of_scope]
+               + [f"«{i}» одновременно обязателен и исключён" for i in conflicts])
+    status = "invalid_input" if unknown else ("infeasible" if (out_of_scope or conflicts) else "ok")
+    return {"status": status, "unknown": unknown, "out_of_scope": out_of_scope, "conflicts": conflicts,
+            "reasons": reasons,
+            "message": "; ".join(reasons) if reasons else None}
 
 
 def _compute_utility(
@@ -273,14 +345,28 @@ def optimize_modernization_budget(
         auto_mandatory_critical=auto_mandatory_critical,
     )
 
-    if not candidates:
+    scope = mandatory_scope_check(dispatch_overview=dispatch_overview, candidates=candidates,
+                                  mandatory_ids=set(mandatory_ids or []), excluded_ids=set(excluded_ids or []),
+                                  group_filter=group_filter)
+    if not candidates or scope["status"] != "ok":
+        # нет кандидатов или обязательная позиция вне задачи (M-04): плана нет, причина — в solver/mandatory_scope
+        st = scope["status"] if scope["status"] != "ok" else "empty"
+        solver_info: dict[str, Any] = {
+            "status": st,
+            "solver_name": "exact_branch_and_bound_ilp",
+            "optimality_gap": 0.0 if st == "empty" else None,
+            "has_feasible_solution": (st == "empty"),
+        }
+        if st != "empty":
+            solver_info["infeasibility_reason"] = scope["message"]
         return {
             "computed_at": utcnow_iso(),
-            "status": "empty",
+            "status": st,
+            "mandatory_scope": scope,
             "objective": objective,
             "objective_label": OBJECTIVE_META[objective],
             "budget_rub": int(budget_rub),
-            "solver": {"status": "empty", "solver_name": "exact_branch_and_bound_ilp", "optimality_gap": 0.0},
+            "solver": solver_info,
             "summary": {
                 "candidates_total": 0,
                 "selected_count": 0,
@@ -331,7 +417,7 @@ def optimize_modernization_budget(
         )
 
     main_tl = max(0.05, min(15.0, float(time_limit_s)))
-    # time_limit_s ограничивает весь расчёт, включая кривую Парето: основной задаче — 60 % лимита,
+    # time_limit_s ограничивает весь расчёт, включая бюджетную кривую: основной задаче — 60 % лимита,
     # точкам кривой — остаток до общего срока; не уложившиеся точки помечаются not_computed
     t_start = time.monotonic()
     deadline = t_start + main_tl
@@ -405,8 +491,12 @@ def optimize_modernization_budget(
             "ilp_gain_net_effect_rub": int(tot_net_eff - gr_eff),
         }
 
-    # Построение кривой Парето (Budget Frontier) по сетке бюджетов
+    # Дискретная бюджетная кривая (чувствительность к бюджету, ключ `budget_frontier`): для каждого бюджета сетки
+    # отдельно решается та же задача. Это не фронт Парето: сетка не полна, а покрытие риска при цели, отличной от
+    # max_risk_reduction, не оптимизируется и с ростом бюджета может падать. Гарантировано лишь неубывание
+    # доказанного оптимума цели по бюджету (допустимые множества вложены) — проверяется в `frontier_meta`.
     frontier: list[dict[str, Any]] = []
+    grid: list[int] = []
     if include_frontier and total_all_capex > 0:
         min_b = max(mandatory_capex, min((int(c["capex_rub"]) for c in candidates if not c["excluded"]), default=0))
         grid_set = {
@@ -419,7 +509,14 @@ def optimize_modernization_budget(
             grid_set.add(int(round(total_all_capex * frac / 10_000.0) * 10_000))
         grid = sorted(b for b in grid_set if b >= 0)
         for k_pt, b_pt in enumerate(grid):
-            if cancel_event is not None and callable(getattr(cancel_event, "is_set", None)) and cancel_event.is_set():
+            if _is_cancelled(cancel_event):
+                for rem_b in grid[k_pt:]:
+                    frontier.append({
+                        "budget_rub": rem_b,
+                        "status": "not_computed",
+                        "reason": "cancelled",
+                        "is_current_budget": (rem_b == int(budget_rub)),
+                    })
                 break
             remaining = deadline - time.monotonic()
             if remaining < 0.02:
@@ -451,7 +548,16 @@ def optimize_modernization_budget(
                     "risk_coverage_pct": round((f_risk / max(total_all_risk, 1e-9)) * 100.0, 1),
                     "total_net_annual_effect_rub": f_eff,
                     "is_current_budget": (b_pt == int(budget_rub)),
+                    # time_limit — допустимая точка без доказанной оптимальности (gap > 0 возможен)
+                    "optimality_proven": f_sol.status == "optimal",
+                    "optimality_gap": round(f_sol.optimality_gap, 6),
                 })
+            elif f_sol.status != "infeasible":
+                # тайм-аут без incumbent, отмена и прочие исходы без проверенного решения: недопустимость
+                # не доказана — точка «не вычислена», а не «нулевой эффект»
+                frontier.append({"budget_rub": b_pt, "status": "not_computed", "reason": f_sol.status,
+                                 "message": f_sol.infeasibility_reason,
+                                 "is_current_budget": (b_pt == int(budget_rub))})
             else:
                 frontier.append({
                     "budget_rub": b_pt,
@@ -464,6 +570,25 @@ def optimize_modernization_budget(
                     "total_net_annual_effect_rub": 0,
                     "is_current_budget": (b_pt == int(budget_rub)),
                 })
+
+    proven = sorted((f for f in frontier if f.get("optimality_proven")), key=lambda f: f["budget_rub"])
+    objective_nondecreasing = (
+        all(b["objective_value"] >= a["objective_value"] - 1e-4 - 1e-9 * abs(a["objective_value"])
+            for a, b in zip(proven, proven[1:]))
+        if len(proven) >= 2 else None
+    )
+    frontier_meta = {
+        "kind": "budget_sensitivity_curve",
+        "label": "Дискретная бюджетная кривая (чувствительность к бюджету)",
+        "is_pareto_front": False,
+        "complete": False,
+        "grid_size": len(frontier),
+        # неубывание цели по бюджету среди точек с доказанным оптимумом (None — меньше двух таких точек)
+        "objective_nondecreasing": objective_nondecreasing,
+        "note": ("Каждая точка — отдельное решение задачи при бюджете сетки. Полнота и недоминируемость по паре "
+                 "«бюджет — покрытие риска» не гарантируются: покрытие риска оптимизируется только при цели "
+                 "max_risk_reduction. Точки time_limit допустимы, но оптимальность не доказана."),
+    } if include_frontier else None
 
     return {
         "computed_at": utcnow_iso(),
@@ -507,7 +632,12 @@ def optimize_modernization_budget(
         "deferred": deferred,
         "greedy_comparison": greedy_comp,
         "budget_frontier": frontier,
-        "frontier_complete": all(f.get("status") != "not_computed" for f in frontier),
+        "frontier_complete": (
+            (not include_frontier or len(frontier) == len(grid))
+            and (not _is_cancelled(cancel_event))
+            and all(f.get("status") != "not_computed" for f in frontier)
+        ),
+        "frontier_meta": frontier_meta,
         "elapsed_s": round(time.monotonic() - t_start, 3),
         "time_limit_s": main_tl,
     }

@@ -12,6 +12,7 @@ GaugeVision AI 3.1 — Оценщики положения стрелки и Int
 """
 from __future__ import annotations
 
+import io
 import logging
 import math
 import threading
@@ -90,12 +91,8 @@ def estimate_needle_opencv_v2(dial_bgr: np.ndarray, allowed: np.ndarray | None =
 
     t0 = time.perf_counter()
     gray = cv2.cvtColor(dial_bgr, cv2.COLOR_BGR2GRAY)
-    masks = vision.needle_masks(dial_bgr)
     face_level = float(np.median(gray[vision._ANNULUS]))
-    if face_level >= vision.FACE_LIGHT_LEVEL:
-        masks.pop("tophat", None)
-    elif face_level <= vision.FACE_DARK_LEVEL:
-        masks.pop("blackhat", None)
+    masks = vision.needle_masks(dial_bgr, gray=gray, face_level=face_level)
 
     candidates: list[tuple[float, str, Any]] = []
     for mode, mask in masks.items():
@@ -160,6 +157,12 @@ def _prep_batch(dials_bgr: list[np.ndarray], size: int = CROP_SIZE) -> np.ndarra
     return arr
 
 
+def _apply_lazy_torch_threads() -> None:
+    """Применяет ограничения потоков PyTorch при ленивом импорте внутри оценщиков."""
+    from .. import vision
+    vision._apply_torch_thread_config(first=True, default_cap=True)
+
+
 class NeuralKeypointEstimator:
     """Потокобезопасный загрузчик и инференс NeedleKeypointNet (ONNX Runtime приоритетно, иначе PyTorch)."""
 
@@ -180,32 +183,33 @@ class NeuralKeypointEstimator:
                 return self._backend != "failed"
             reg = get_registry()
             # 1. Пробуем ONNX Runtime (быстрее на CPU, без pickle)
-            p_onnx, err_onnx = reg.verify_and_resolve(self.model_id_onnx)
-            if p_onnx is not None:
+            b_onnx, err_onnx = reg.verify_and_read(self.model_id_onnx)
+            if b_onnx is not None:
                 try:
                     import onnxruntime as ort  # type: ignore
                     so = ort.SessionOptions()
                     so.intra_op_num_threads = max(1, min(4, config.MG_WORKERS))
                     so.inter_op_num_threads = 1
-                    self._session = ort.InferenceSession(str(p_onnx), sess_options=so, providers=["CPUExecutionProvider"])
+                    self._session = ort.InferenceSession(b_onnx, sess_options=so, providers=["CPUExecutionProvider"])
                     self._backend = "onnxruntime"
-                    logger.info("NeedleKeypointNet загружена (ONNX Runtime CPU): %s", p_onnx.name)
+                    logger.info("NeedleKeypointNet загружена (ONNX Runtime CPU): %s", self.model_id_onnx)
                     return True
                 except Exception as exc:
                     err_onnx = str(exc)
             # 2. Fallback на PyTorch (.pt с проверкой SHA-256)
-            p_pt, err_pt = reg.verify_and_resolve(self.model_id_pt)
-            if p_pt is not None:
+            b_pt, err_pt = reg.verify_and_read(self.model_id_pt)
+            if b_pt is not None:
                 try:
                     import torch
+                    _apply_lazy_torch_threads()
                     from cv_next_gen.models_needle import NeedleKeypointNet
-                    ckpt = torch.load(str(p_pt), map_location="cpu", weights_only=True)
+                    ckpt = torch.load(io.BytesIO(b_pt), map_location="cpu", weights_only=True)
                     m = NeedleKeypointNet(base_ch=int(ckpt.get("base_ch", 24)))
                     m.load_state_dict(ckpt["state_dict"])
                     m.eval()
                     self._pt_model = m
                     self._backend = "pytorch_cpu"
-                    logger.info("NeedleKeypointNet загружена (PyTorch CPU): %s", p_pt.name)
+                    logger.info("NeedleKeypointNet загружена (PyTorch CPU): %s", self.model_id_pt)
                     return True
                 except Exception as exc:
                     err_pt = str(exc)
@@ -303,31 +307,32 @@ class NeuralSegEstimator:
             if self._backend is not None:
                 return self._backend != "failed"
             reg = get_registry()
-            p_onnx, err_onnx = reg.verify_and_resolve(self.model_id_onnx)
-            if p_onnx is not None:
+            b_onnx, err_onnx = reg.verify_and_read(self.model_id_onnx)
+            if b_onnx is not None:
                 try:
                     import onnxruntime as ort  # type: ignore
                     so = ort.SessionOptions()
                     so.intra_op_num_threads = max(1, min(4, config.MG_WORKERS))
                     so.inter_op_num_threads = 1
-                    self._session = ort.InferenceSession(str(p_onnx), sess_options=so, providers=["CPUExecutionProvider"])
+                    self._session = ort.InferenceSession(b_onnx, sess_options=so, providers=["CPUExecutionProvider"])
                     self._backend = "onnxruntime"
-                    logger.info("NeedleSegUNet загружена (ONNX Runtime CPU): %s", p_onnx.name)
+                    logger.info("NeedleSegUNet загружена (ONNX Runtime CPU): %s", self.model_id_onnx)
                     return True
                 except Exception as exc:
                     err_onnx = str(exc)
-            p_pt, err_pt = reg.verify_and_resolve(self.model_id_pt)
-            if p_pt is not None:
+            b_pt, err_pt = reg.verify_and_read(self.model_id_pt)
+            if b_pt is not None:
                 try:
                     import torch
+                    _apply_lazy_torch_threads()
                     from cv_next_gen.models_needle import NeedleSegUNet
-                    ckpt = torch.load(str(p_pt), map_location="cpu", weights_only=True)
+                    ckpt = torch.load(io.BytesIO(b_pt), map_location="cpu", weights_only=True)
                     m = NeedleSegUNet(base_ch=int(ckpt.get("base_ch", 20)))
                     m.load_state_dict(ckpt["state_dict"])
                     m.eval()
                     self._pt_model = m
                     self._backend = "pytorch_cpu"
-                    logger.info("NeedleSegUNet загружена (PyTorch CPU): %s", p_pt.name)
+                    logger.info("NeedleSegUNet загружена (PyTorch CPU): %s", self.model_id_pt)
                     return True
                 except Exception as exc:
                     err_pt = str(exc)

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>GaugeVision AI — Цифровые данные до модернизации</title>
+  <title>GaugeVision AI 4.0 — Цифровые данные до модернизации</title>
   <meta name="description" content="GaugeVision подключает подходящие стрелочные приборы к цифровому контуру. Одна камера может вести журнал целого щита.">
   <meta name="theme-color" content="#E9EBE4">
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
@@ -18,9 +18,9 @@
   <a class="gv-skip" href="#gv-main">К содержанию</a>
   <header class="ed-mast">
     <div class="ed-mast-inner">
-      <a class="ed-brand" href="#panel" aria-label="GaugeVision AI — начало"><span class="ed-brand-mark" aria-hidden="true"></span>GaugeVision AI</a>
+      <a class="ed-brand" href="#panel" aria-label="GaugeVision AI — начало"><span class="ed-brand-mark" aria-hidden="true"></span>GaugeVision AI 4.0</a>
       <nav aria-label="Разделы сайта">
-        <a href="#transition">Применение</a><a href="#economy">Экономика</a><a href="#regions">Регионы</a>
+        <a href="#release">Испытания</a><a href="#transition">Применение</a><a href="#economy">Экономика</a><a href="#regions">Регионы</a>
       </nav>
       <div class="ed-mast-actions">
         <button class="ed-button ed-outline" type="button" data-start-show>Режим выступления</button>
@@ -49,6 +49,25 @@
       </div>
     </section>
 
+
+    <section class="ed-section" id="release" aria-labelledby="release-title">
+      <div class="ed-spread ed-two">
+        <div class="ed-copy">
+          <h2 id="release-title">GaugeVision AI 4.0</h2>
+          <p class="ed-lead">Pilot Ready. Инженерная версия для объектовых испытаний мониторинга.</p>
+          <p class="ed-aside">На часовом лабораторном прогоне доставлено 14 900 из 14 900 сообщений MQTT при шести отключениях брокера.</p>
+          <div class="ed-actions">
+            <a class="ed-button ed-solid" href="../results/index.html">Испытания и графики</a>
+            <a class="ed-text-link" href="engineering.html#pilot-ready">Условия испытаний</a>
+          </div>
+        </div>
+        <figure>
+          <a href="../results/assets/gallery/01-monitoring.png"><img src="../results/assets/gallery/01-monitoring.png" width="1920" height="1080" alt="Пульт GaugeVision на демонстрационных данных в режиме мониторинга" loading="lazy"></a>
+          <figcaption class="ed-aside">Пульт кандидата на синтетических данных.</figcaption>
+        </figure>
+      </div>
+    </section>
+
     <section class="ed-section" id="evolution" aria-labelledby="evolution-title">
       <div class="ed-spread">
         <div class="ed-section-head"><h2 id="evolution-title">От одной стрелки к цифровому контуру</h2><p>Начали со считывания одного прибора. Теперь GaugeVision объединяет точки наблюдения, ведёт историю и помогает планировать замену оборудования.</p></div>
@@ -59,7 +78,7 @@
     <section class="ed-section" id="accuracy" aria-labelledby="accuracy-title">
       <div class="ed-spread ed-two">
         <div class="ed-copy"><h2 id="accuracy-title">Показание проходит проверку</h2><p class="ed-lead">Мы обучили собственные нейросети. Система сопоставляет контур стрелки, ключевые точки и геометрию шкалы. При расхождении она может отклонить значение.</p>
-          <div class="ed-callout"><strong>5,82% → 2,77%</strong><p>Средняя ошибка считывания снизилась более чем вдвое на контрольной фотоподвыборке Primary, в долях полной шкалы по принятым показаниям.</p></div>
+          <div class="ed-callout"><strong>5,82% → 2,77%</strong><p>Историческое сравнение профилей 3.1 на Primary. Средняя ошибка по принятым значениям приведена в долях полной шкалы.</p></div>
           <a class="ed-text-link ed-reader-only" href="engineering.html#vision-proof">Как сравнивали результаты</a>
         </div>
         <div data-demo="vision"></div>
@@ -137,7 +156,7 @@
       <div class="ed-spread ed-two">
         <div class="ed-copy">
           <h2 id="pilot-title">Начните с одного щита</h2>
-          <p class="ed-lead">Выберите периферийный участок. Вместе определим, какие данные нужны между обходами, и сверим их на пилоте.</p>
+          <p class="ed-lead">Начальная конфигурация объектовой проверки — 1–4 камеры, 4–8 приборов, CPU и профиль Precision. Режим наблюдательный.</p>
           <div class="ed-actions">
             <a class="ed-button ed-solid" href="pilot-brief.md" download>Скачать карточку пилота</a>
             <a class="ed-button ed-outline ed-reader-only" href="https://github.com/EGRNEGR/GaugeVisionAI/issues/new?title=GaugeVision%20AI%20%E2%80%94%20%D0%BE%D0%B1%D1%81%D1%83%D0%B6%D0%B4%D0%B5%D0%BD%D0%B8%D0%B5%20%D0%BF%D0%B8%D0%BB%D0%BE%D1%82%D0%B0" target="_blank" rel="noopener">Обсудить на GitHub</a>
@@ -149,7 +168,7 @@
     </section>
   </main>
   <footer class="ed-footer">
-    <div class="ed-mast-inner"><strong>GaugeVision AI</strong><a href="engineering.html">Результаты испытаний и условия пилота</a><a href="showcase/index.html">Интерактивная презентация</a><a href="#panel">В начало ↑</a></div>
+    <div class="ed-mast-inner"><strong>GaugeVision AI 4.0</strong><a href="engineering.html">Результаты испытаний и условия пилота</a><a href="showcase/index.html">Интерактивная презентация</a><a href="#panel">В начало ↑</a></div>
   </footer>
   <aside id="gv-tweaks" aria-label="Настройки внешнего вида"></aside>
   <nav class="ed-stage-nav" aria-label="Управление выступлением" hidden>

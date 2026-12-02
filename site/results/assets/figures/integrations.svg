@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 286" role="img" aria-labelledby="t d">
+<title id="t">Интеграции с АСУ ТП</title><desc id="d">app/scada_gateway.py, app/store_forward.py, integrations/ignition/</desc>
+<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6" fill="none" stroke="#90cfc1"/></marker></defs>
+<rect width="100%" height="100%" fill="#191e20"/>
+<g font-family="Arial, sans-serif"><text x="36" y="46" font-size="26" fill="#f3f5ef">Интеграции с АСУ ТП</text>
+<path d="M317.3333333333333,143 C331.3333333333333,143 331.3333333333333,107 341.3333333333333,107" fill="none" stroke="#90cfc1" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M317.3333333333333,143 C331.3333333333333,143 331.3333333333333,185 341.3333333333333,185" fill="none" stroke="#90cfc1" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M626.6666666666666,107 C640.6666666666666,107 640.6666666666666,107 650.6666666666666,107" fill="none" stroke="#90cfc1" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M626.6666666666666,185 C640.6666666666666,185 640.6666666666666,185 650.6666666666666,185" fill="none" stroke="#90cfc1" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="36.0" y="113" width="281.3333333333333" height="60" rx="4" fill="#253033" stroke="#455757"/>
+<text x="47.0" y="138" font-size="17" font-weight="bold" fill="#f3f5ef">Измерения</text>
+<text x="47.0" y="159" font-size="14" fill="#b9c9c6">состояние и возраст</text>
+<rect x="345.3333333333333" y="77" width="281.3333333333333" height="60" rx="4" fill="#253033" stroke="#455757"/>
+<text x="356.3333333333333" y="102" font-size="17" font-weight="bold" fill="#f3f5ef">Modbus TCP</text>
+<text x="356.3333333333333" y="123" font-size="14" fill="#b9c9c6">регистры чтения</text>
+<rect x="345.3333333333333" y="155" width="281.3333333333333" height="60" rx="4" fill="#253033" stroke="#455757"/>
+<text x="356.3333333333333" y="180" font-size="17" font-weight="bold" fill="#f3f5ef">Буфер доставки</text>
+<text x="356.3333333333333" y="201" font-size="14" fill="#b9c9c6">store-and-forward</text>
+<rect x="654.6666666666666" y="77" width="281.3333333333333" height="60" rx="4" fill="#253033" stroke="#455757"/>
+<text x="665.6666666666666" y="102" font-size="17" font-weight="bold" fill="#f3f5ef">Ignition</text>
+<text x="665.6666666666666" y="123" font-size="14" fill="#b9c9c6">теги Modbus</text>
+<rect x="654.6666666666666" y="155" width="281.3333333333333" height="60" rx="4" fill="#253033" stroke="#455757"/>
+<text x="665.6666666666666" y="180" font-size="17" font-weight="bold" fill="#f3f5ef">Брокер MQTT</text>
+<text x="665.6666666666666" y="201" font-size="14" fill="#b9c9c6">подтверждение QoS 1</text>
+<text x="36" y="260" font-size="13" fill="#a9b5b4">app/scada_gateway.py, app/store_forward.py, integrations/ignition/</text></g></svg>

@@ -41,6 +41,75 @@ logger = logging.getLogger("gaugevision.streamer")
 # RTSP поверх TCP (устойчивее UDP в цеховых Wi-Fi), таймаут сокета 5 с
 os.environ.setdefault("OPENCV_FFMPEG_CAPTURE_OPTIONS", "rtsp_transport;tcp|stimeout;5000000")
 
+# Предел размера декодируемого кадра (IND-SEC-004): JPEG в 631 байт с заголовком 20000×20000 давал
+# cv2.imdecode пик 2,3 ГБ ОЗУ на один WSS-кадр смартфона. Встроенный предел OpenCV
+# (OPENCV_IO_MAX_IMAGE_PIXELS) читается только при загрузке библиотеки, поэтому размеры проверяются
+# по заголовку до декодирования (decode_frame_bytes), а переменная задаётся в окружении процесса
+# при развёртывании (Dockerfile, обёртка службы) как второй рубеж.
+MAX_DECODE_PIXELS = max(64 * 64, int(os.environ.get("GAUGEVISION_MAX_DECODE_PIXELS", str(4096 * 4096))))
+MAX_DECODE_SIDE = 8192
+
+
+def image_header_size(data: bytes) -> tuple[str, int, int] | None:
+    """(формат, ширина, высота) из заголовка JPEG/PNG/WebP без декодирования; None — формат не распознан."""
+    if len(data) >= 24 and data[:8] == b"\x89PNG\r\n\x1a\n" and data[12:16] == b"IHDR":
+        w, h = int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")
+        return "png", w, h
+    if len(data) >= 30 and data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        chunk = data[12:16]
+        if chunk == b"VP8X":
+            return "webp", 1 + int.from_bytes(data[24:27], "little"), 1 + int.from_bytes(data[27:30], "little")
+        if chunk == b"VP8L" and data[20] == 0x2F:
+            bits = int.from_bytes(data[21:25], "little")
+            return "webp", 1 + (bits & 0x3FFF), 1 + ((bits >> 14) & 0x3FFF)
+        if chunk == b"VP8 ":
+            return "webp", int.from_bytes(data[26:28], "little") & 0x3FFF, int.from_bytes(data[28:30], "little") & 0x3FFF
+        return None
+    if len(data) >= 4 and data[:2] == b"\xff\xd8":
+        i, n = 2, len(data)
+        while i + 4 <= n:
+            if data[i] != 0xFF:
+                return None
+            marker = data[i + 1]
+            if marker == 0xFF:  # заполняющий байт
+                i += 1
+                continue
+            if marker in (0x01,) or 0xD0 <= marker <= 0xD9:
+                i += 2
+                continue
+            seg_len = int.from_bytes(data[i + 2:i + 4], "big")
+            if seg_len < 2:
+                return None
+            if 0xC0 <= marker <= 0xCF and marker not in (0xC4, 0xC8, 0xCC):
+                if i + 9 > n:
+                    return None
+                h = int.from_bytes(data[i + 5:i + 7], "big")
+                w = int.from_bytes(data[i + 7:i + 9], "big")
+                return "jpeg", w, h
+            i += 2 + seg_len
+        return None
+    return None
+
+
+def decode_frame_bytes(data: bytes, max_pixels: int | None = None) -> np.ndarray | None:
+    """Безопасное декодирование кадра извне (WSS смартфона): только JPEG/PNG/WebP с размерами в пределах.
+
+    Возвращает BGR-кадр или None (неизвестный формат, превышение размера, ошибка декодирования)."""
+    limit = MAX_DECODE_PIXELS if max_pixels is None else int(max_pixels)
+    hdr = image_header_size(data)
+    if hdr is None:
+        return None
+    _, w, h = hdr
+    if w <= 0 or h <= 0 or w > MAX_DECODE_SIDE or h > MAX_DECODE_SIDE or w * h > limit:
+        return None
+    try:
+        frame = cv2.imdecode(np.frombuffer(data, dtype=np.uint8), cv2.IMREAD_COLOR)
+    except cv2.error:
+        return None
+    if frame is None or not frame.size or frame.shape[0] * frame.shape[1] > limit:
+        return None
+    return frame
+
 StatusCallback = Callable[[str, str], Awaitable[None]]
 
 
@@ -162,6 +231,10 @@ class BaseWorker(ABC):
         self.online_since = time.time() if status == "online" else None
         logger.info("[%s] статус: %s", self.cam_id[:8], status)
         if self._on_status is None:
+            return
+        if self._stop.is_set():
+            # Остановленный воркер (перезапуск/удаление камеры) больше не владеет статусом канала:
+            # его финальный «offline» иначе перетирает «online» нового воркера того же cam_id.
             return
         if self.loop.is_closed():
             return  # остановка сервера: уведомлять некого
@@ -332,6 +405,8 @@ class CaptureWorker(BaseWorker):
                         time.sleep(0.1)
                         continue
                     read_fails = 0
+                    if self._stop.is_set():
+                        break  # кадр прочитан после stop(): источник уже заменён/удалён
                     if not got_frame:
                         got_frame = True
                         attempt = 0
@@ -425,6 +500,10 @@ class PhoneWorker(BaseWorker):
     def push_frame(self, frame: np.ndarray, ws: Any = None) -> bool:
         if ws is not None and self.active_ws is not None and ws is not self.active_ws:
             return False
+        if frame is None or frame.ndim < 2 or frame.shape[0] * frame.shape[1] > MAX_DECODE_PIXELS:
+            # кадр сверх предела не попадает в конвейер зрения (защита памяти, IND-SEC-004)
+            self.client_error = "кадр превышает допустимое разрешение"
+            return False
         self.broker.publish(self.cam_id, frame)
         self._count_frame()
         self.last_frame_utc = utcnow_iso()
@@ -505,14 +584,33 @@ class StreamManager:
         if drop_frames:
             self.broker.remove(cam_id)
 
-    async def stop_all(self) -> None:
+    async def stop_all(self, join_timeout: float = 3.0) -> None:
         workers = list(self._workers.values())
         for cam_id in list(self._workers):
             self.stop_camera(cam_id)
+        capture_workers = [w for w in workers if isinstance(w, CaptureWorker)]
+        if not capture_workers:
+            return
+        deadline = time.monotonic() + max(0.0, float(join_timeout))
+
+        def _join_concurrent() -> None:
+            threads: list[threading.Thread] = []
+            for w in capture_workers:
+                rem = max(0.0, deadline - time.monotonic())
+                t = threading.Thread(
+                    target=w.join,
+                    args=(rem,),
+                    name=f"join-{w.cam_id[:8]}",
+                    daemon=True,
+                )
+                t.start()
+                threads.append(t)
+            for t in threads:
+                rem = max(0.0, deadline - time.monotonic())
+                t.join(rem)
+
         loop = asyncio.get_running_loop()
-        for w in workers:
-            if isinstance(w, CaptureWorker):
-                await loop.run_in_executor(None, w.join, 2.0)
+        await loop.run_in_executor(None, _join_concurrent)
 
     def worker(self, cam_id: str) -> BaseWorker | None:
         return self._workers.get(cam_id)

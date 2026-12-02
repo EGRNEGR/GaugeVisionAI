@@ -20,6 +20,7 @@ import asyncio
 import json
 import logging
 import math
+import os
 import threading
 import time
 import uuid
@@ -45,6 +46,25 @@ from .streamer import (
 )
 
 logger = logging.getLogger("gaugevision.stream_manager")
+
+# Motion wake-up (check_motion_wakeup) вызывается в потоке event loop (app.main) ~8 Гц на камеру,
+# поэтому стоимость миниатюры умножается на число камер. Прямой INTER_AREA полного кадра в 96×72 стоил
+# 1,6–4,8 мс (2560×1440 — 23 мс: нецелый коэффициент), т. е. ~1,2 с CPU в секунду на 32 камерах
+# 1280×720 (IND-PERF-001). Режим "fast": выборка INTER_NEAREST до сетки k×(w×h), затем INTER_AREA с
+# целым коэффициентом k. Анализ качества (analyze) намеренно оставлен на точном пути: на быстром
+# пороговые решения «пар»/«заморозка» менялись у границы порога. "exact" — прежний путь целиком.
+THUMB_MODE = os.environ.get("GAUGEVISION_THUMB_MODE", "fast").strip().lower()
+_THUMB_SUPERSAMPLE = 3
+
+
+def make_thumb(frame: np.ndarray, width: int, height: int) -> np.ndarray:
+    """Уменьшенная копия кадра для эвристик качества/движения (см. THUMB_MODE)."""
+    h, w = frame.shape[:2]
+    k = _THUMB_SUPERSAMPLE
+    if THUMB_MODE == "exact" or w <= width * k or h <= height * k:
+        return cv2.resize(frame, (width, height), interpolation=cv2.INTER_AREA)
+    sub = cv2.resize(frame, (width * k, height * k), interpolation=cv2.INTER_NEAREST)
+    return cv2.resize(sub, (width, height), interpolation=cv2.INTER_AREA)
 
 
 # ---------------------------------------------------------------------------
@@ -318,7 +338,7 @@ class AdaptiveFpsController:
         """
         if frame is None or frame.size == 0:
             return False
-        small = cv2.resize(frame, (96, 72), interpolation=cv2.INTER_AREA)
+        small = make_thumb(frame, 96, 72)
         gray = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY) if small.ndim == 3 else small
         prev = self._prev_motion_thumb
         self._prev_motion_thumb = gray
@@ -858,6 +878,8 @@ class VideoFileWorker(BaseWorker):
                             if self._on_drop is not None:
                                 self._on_drop()
                             break
+                    if self._stop.is_set():
+                        break
                     self.broker.publish(self.cam_id, frame)
                     self._count_frame()
                     dt = time.monotonic() - t0
@@ -948,6 +970,8 @@ class BenchSyntheticWorker(BaseWorker):
                     self._frozen_frame = frame.copy()
                 else:
                     self._frozen_frame = None
+            if self._stop.is_set():
+                break
             self.broker.publish(self.cam_id, frame)
             self._count_frame()
             dt = time.monotonic() - t0

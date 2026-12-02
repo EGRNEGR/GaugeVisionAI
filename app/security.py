@@ -112,31 +112,103 @@ def decrypt_source_url(stored: str | None) -> str | None:
         return None
 
 
-def _extra_allowed_cidrs() -> list[ipaddress.IPv4Network | ipaddress.IPv6Network]:
+def _parse_allowed_cidrs() -> tuple[list[ipaddress.IPv4Network | ipaddress.IPv6Network], list[str]]:
     raw = os.environ.get("GAUGEVISION_ALLOWED_STREAM_CIDRS", config.ALLOWED_STREAM_CIDRS)
-    out: list[ipaddress.IPv4Network | ipaddress.IPv6Network] = []
+    nets: list[ipaddress.IPv4Network | ipaddress.IPv6Network] = []
+    invalid: list[str] = []
     for tok in raw.split(","):
         tok = tok.strip()
         if not tok:
             continue
         try:
-            out.append(ipaddress.ip_network(tok, strict=False))
+            nets.append(ipaddress.ip_network(tok, strict=False))
         except ValueError:
-            continue
-    return out
+            invalid.append(tok)
+    return nets, invalid
+
+
+def _extra_allowed_cidrs() -> list[ipaddress.IPv4Network | ipaddress.IPv6Network]:
+    nets, _ = _parse_allowed_cidrs()
+    return nets
+
+
+# Порты промышленных протоколов и служб управления: камера на них RTSP/MJPEG не отдаёт, а «URL камеры»
+# с таким портом — это слепой SSRF / сканирование ПЛК из доверенного узла (IND-SEC-001).
+_DEFAULT_DENIED_STREAM_PORTS: frozenset[int] = frozenset({
+    21, 22, 23, 25, 53, 102, 135, 139, 389, 445, 502, 636, 789, 1433, 1883, 1911, 1962, 2222, 2404,
+    3306, 3389, 4840, 4911, 5007, 5432, 5985, 5986, 6379, 8883, 9600, 15020, 18245, 20000, 20547,
+    44818, 47808,
+})
+_METADATA_ADDRS = frozenset({ipaddress.ip_address("169.254.169.254"), ipaddress.ip_address("fd00:ec2::254")})
+
+
+def _env_flag(name: str) -> bool:
+    return os.environ.get(name, "").strip().lower() in ("1", "true", "yes", "on")
+
+
+def denied_stream_ports() -> frozenset[int]:
+    """Запрещённые порты источников; `GAUGEVISION_DENIED_STREAM_PORTS` заменяет список ("none" — пустой)."""
+    raw = os.environ.get("GAUGEVISION_DENIED_STREAM_PORTS")
+    if raw is None:
+        return _DEFAULT_DENIED_STREAM_PORTS
+    if raw.strip().lower() in ("", "none", "off", "0"):
+        return frozenset()
+    out: set[int] = set()
+    for tok in raw.split(","):
+        tok = tok.strip()
+        if tok.isdigit() and 0 < int(tok) < 65536:
+            out.add(int(tok))
+    return frozenset(out)
+
+
+def stream_cidrs_exclusive() -> bool:
+    """Список `GAUGEVISION_ALLOWED_STREAM_CIDRS` — исключительный (allowlist объекта), а не дополнение к RFC 1918."""
+    raw = os.environ.get("GAUGEVISION_STREAM_CIDRS_EXCLUSIVE")
+    if raw is None:
+        return False
+    low = raw.strip().lower()
+    if not low or low in ("0", "false", "no", "off"):
+        return False
+    return True
+
+
+def _exclusive_cidr_config_error() -> str | None:
+    """В исключительном режиме пустой или содержащий ошибки GAUGEVISION_ALLOWED_STREAM_CIDRS закрывает доступ."""
+    if not stream_cidrs_exclusive():
+        return None
+    nets, invalid = _parse_allowed_cidrs()
+    if invalid:
+        return (
+            f"Некорректный формат CIDR в GAUGEVISION_ALLOWED_STREAM_CIDRS ({', '.join(invalid)}): "
+            "в исключительном режиме все сетевые потоки заблокированы (fail-closed)"
+        )
+    if not nets:
+        return (
+            "Пустой список GAUGEVISION_ALLOWED_STREAM_CIDRS при GAUGEVISION_STREAM_CIDRS_EXCLUSIVE=1: "
+            "все сетевые потоки заблокированы (fail-closed)"
+        )
+    return None
 
 
 def _ip_allowed_for_stream(addr: ipaddress.IPv4Address | ipaddress.IPv6Address) -> tuple[bool, str]:
     """Проверяет допустимость целевого IP для RTSP / HTTP-MJPEG (защита от SSRF)."""
     # Всегда блокируем cloud metadata / link-local (169.254.0.0/16, fe80::/10), unspecified и multicast
-    if addr.is_link_local:
+    mapped = getattr(addr, "ipv4_mapped", None)
+    if addr.is_link_local or addr in _METADATA_ADDRS or (mapped is not None and mapped in _METADATA_ADDRS):
         return False, f"Адрес {addr} относится к link-local/metadata и запрещён политикой безопасности (SSRF)"
     if addr.is_unspecified or addr.is_multicast:
         return False, f"Адрес {addr} (unspecified/multicast) недопустим для видеопотока"
 
+    cfg_err = _exclusive_cidr_config_error()
+    if cfg_err is not None:
+        return False, cfg_err
+
     for net in _extra_allowed_cidrs():
         if addr in net:
             return True, "allowed_cidr"
+    if stream_cidrs_exclusive():
+        return False, (f"Адрес {addr} не входит в список разрешённых сетей камер объекта "
+                       "(GAUGEVISION_ALLOWED_STREAM_CIDRS, исключительный режим)")
 
     if addr.is_loopback:
         allow_lb = os.environ.get("GAUGEVISION_ALLOW_LOOPBACK_STREAMS", "").strip().lower() in ("1", "true", "yes")
@@ -172,9 +244,18 @@ def validate_network_stream_url(cam_type: str, url: str) -> str:
         raise ValueError("В адресе потока не указан хост")
 
     try:
-        _ = parts.port
+        port = parts.port
     except ValueError as exc:
         raise ValueError("Некорректный номер порта в адресе потока") from exc
+    if port is not None and port in denied_stream_ports():
+        raise ValueError(
+            f"Порт {port} относится к промышленному протоколу или службе управления и запрещён для "
+            "видеопотока (SSRF); при реальной камере на этом порту задайте GAUGEVISION_DENIED_STREAM_PORTS"
+        )
+
+    cfg_err = _exclusive_cidr_config_error()
+    if cfg_err is not None:
+        raise ValueError(cfg_err)
 
     # Проверка IP-литерала или DNS-разрешения (без блокировки в air-gapped при .local)
     ip_objs: list[ipaddress.IPv4Address | ipaddress.IPv6Address] = []
@@ -197,6 +278,12 @@ def validate_network_stream_url(cam_type: str, url: str) -> str:
                 # В изолированном контуре DNS может быть недоступен — разрешаем только локальные суффиксы
                 if not low_host.endswith((".local", ".lan", ".internal", ".corp")):
                     raise ValueError(f"Хост «{host}» не разрешается в локальном контуре")
+                if stream_cidrs_exclusive():
+                    raise ValueError(f"Хост «{host}» не разрешается: проверить его по списку сетей камер "
+                                     "объекта невозможно (исключительный режим)")
+
+    if not ip_objs and stream_cidrs_exclusive():
+        raise ValueError(f"Хост «{host}» не разрешился ни в один IP-адрес (исключительный режим)")
 
     for ip_obj in ip_objs:
         ok, reason = _ip_allowed_for_stream(ip_obj)

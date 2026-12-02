@@ -1,0 +1,214 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="828pt" height="374.4pt" viewBox="0 0 828 374.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <title>Набор вырос с 35 до 382 прошедших тестов</title>
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:title>Набор вырос с 35 до 382 прошедших тестов</dc:title>
+    <dc:description>Состав набора менялся. Пропуски и под-тесты учитываются отдельными полями в CSV.</dc:description>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.11.2, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 374.4
+L 828 374.4
+L 828 0
+L 0 0
+z
+" style="fill: #191e20"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 115.92 303.264
+L 786.6 303.264
+L 786.6 93.6
+L 115.92 93.6
+z
+" style="fill: #191e20"/>
+   </g>
+   <g id="patch_3">
+    <path d="M 146.405455 303.264
+L 196.748407 303.264
+L 196.748407 287.255623
+L 146.405455 287.255623
+z
+" clip-path="url(#pa74462129d)" style="fill: #708d88"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 216.326222 303.264
+L 266.669174 303.264
+L 266.669174 211.78756
+L 216.326222 211.78756
+z
+" clip-path="url(#pa74462129d)" style="fill: #708d88"/>
+   </g>
+   <g id="patch_5">
+    <path d="M 286.246989 303.264
+L 336.589942 303.264
+L 336.589942 196.236565
+L 286.246989 196.236565
+z
+" clip-path="url(#pa74462129d)" style="fill: #708d88"/>
+   </g>
+   <g id="patch_6">
+    <path d="M 356.167756 303.264
+L 406.510709 303.264
+L 406.510709 188.461068
+L 356.167756 188.461068
+z
+" clip-path="url(#pa74462129d)" style="fill: #708d88"/>
+   </g>
+   <g id="patch_7">
+    <path d="M 426.088524 303.264
+L 476.431476 303.264
+L 476.431476 167.878869
+L 426.088524 167.878869
+z
+" clip-path="url(#pa74462129d)" style="fill: #708d88"/>
+   </g>
+   <g id="patch_8">
+    <path d="M 496.009291 303.264
+L 546.352244 303.264
+L 546.352244 150.955728
+L 496.009291 150.955728
+z
+" clip-path="url(#pa74462129d)" style="fill: #708d88"/>
+   </g>
+   <g id="patch_9">
+    <path d="M 565.930058 303.264
+L 616.273011 303.264
+L 616.273011 146.381906
+L 565.930058 146.381906
+z
+" clip-path="url(#pa74462129d)" style="fill: #708d88"/>
+   </g>
+   <g id="patch_10">
+    <path d="M 635.850826 303.264
+L 686.193778 303.264
+L 686.193778 147.29667
+L 635.850826 147.29667
+z
+" clip-path="url(#pa74462129d)" style="fill: #708d88"/>
+   </g>
+   <g id="patch_11">
+    <path d="M 705.771593 303.264
+L 756.114545 303.264
+L 756.114545 128.544
+L 705.771593 128.544
+z
+" clip-path="url(#pa74462129d)" style="fill: #92dac9"/>
+   </g>
+   <g id="matplotlib.axis_1">
+    <g id="xtick_1">
+     <g id="line2d_1"/>
+     <g id="text_1">
+      <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #bec8c6" x="171.576931" y="315.121422" transform="rotate(-0 171.576931 315.121422)">3.1</text>
+     </g>
+    </g>
+    <g id="xtick_2">
+     <g id="line2d_2"/>
+     <g id="text_2">
+      <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #bec8c6" x="241.497698" y="315.122281" transform="rotate(-0 241.497698 315.122281)">integration</text>
+     </g>
+    </g>
+    <g id="xtick_3">
+     <g id="line2d_3"/>
+     <g id="text_3">
+      <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #bec8c6" x="311.418465" y="315.121422" transform="rotate(-0 311.418465 315.121422)">pre-C2</text>
+     </g>
+    </g>
+    <g id="xtick_4">
+     <g id="line2d_4"/>
+     <g id="text_4">
+      <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #bec8c6" x="381.339233" y="315.121422" transform="rotate(-0 381.339233 315.121422)">C2</text>
+     </g>
+    </g>
+    <g id="xtick_5">
+     <g id="line2d_5"/>
+     <g id="text_5">
+      <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #bec8c6" x="451.26" y="315.121422" transform="rotate(-0 451.26 315.121422)">C3</text>
+     </g>
+    </g>
+    <g id="xtick_6">
+     <g id="line2d_6"/>
+     <g id="text_6">
+      <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #bec8c6" x="521.180767" y="315.121422" transform="rotate(-0 521.180767 315.121422)">C4</text>
+     </g>
+    </g>
+    <g id="xtick_7">
+     <g id="line2d_7"/>
+     <g id="text_7">
+      <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #bec8c6" x="591.101535" y="315.121422" transform="rotate(-0 591.101535 315.121422)">C4 r2</text>
+     </g>
+    </g>
+    <g id="xtick_8">
+     <g id="line2d_8"/>
+     <g id="text_8">
+      <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #bec8c6" x="661.022302" y="315.122281" transform="rotate(-0 661.022302 315.122281)">C4 r2 audit</text>
+     </g>
+    </g>
+    <g id="xtick_9">
+     <g id="line2d_9"/>
+     <g id="text_9">
+      <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #bec8c6" x="730.943069" y="315.122281" transform="rotate(-0 730.943069 315.122281)">pilot</text>
+     </g>
+    </g>
+   </g>
+   <g id="matplotlib.axis_2"/>
+   <g id="text_10">
+    <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #f0f3ed" x="171.576931" y="284.968712" transform="rotate(-0 171.576931 284.968712)">35</text>
+   </g>
+   <g id="text_11">
+    <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #f0f3ed" x="241.497698" y="209.500649" transform="rotate(-0 241.497698 209.500649)">200</text>
+   </g>
+   <g id="text_12">
+    <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #f0f3ed" x="311.418465" y="193.949654" transform="rotate(-0 311.418465 193.949654)">234</text>
+   </g>
+   <g id="text_13">
+    <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #f0f3ed" x="381.339233" y="186.174157" transform="rotate(-0 381.339233 186.174157)">251</text>
+   </g>
+   <g id="text_14">
+    <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #f0f3ed" x="451.26" y="165.591958" transform="rotate(-0 451.26 165.591958)">296</text>
+   </g>
+   <g id="text_15">
+    <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #f0f3ed" x="521.180767" y="148.668817" transform="rotate(-0 521.180767 148.668817)">333</text>
+   </g>
+   <g id="text_16">
+    <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #f0f3ed" x="591.101535" y="144.094995" transform="rotate(-0 591.101535 144.094995)">343</text>
+   </g>
+   <g id="text_17">
+    <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #f0f3ed" x="661.022302" y="145.009759" transform="rotate(-0 661.022302 145.009759)">341</text>
+   </g>
+   <g id="text_18">
+    <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #f0f3ed" x="730.943069" y="126.257089" transform="rotate(-0 730.943069 126.257089)">382</text>
+   </g>
+  </g>
+  <g id="text_19">
+   <text style="font-weight: 700; font-size: 18px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #f0f3ed" x="33.12" y="33.696" transform="rotate(-0 33.12 33.696)">Набор вырос с 35 до 382 прошедших тестов</text>
+  </g>
+  <g id="text_20">
+   <text style="font-size: 10.4px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #bec8c6" x="33.12" y="59.904" transform="rotate(-0 33.12 59.904)">Состав набора менялся. Пропуски и под-тесты учитываются отдельными полями в CSV.</text>
+  </g>
+  <g id="text_21">
+   <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #bec8c6" x="33.12" y="354.1824" transform="rotate(-0 33.12 354.1824)">Источник: pytest.csv / исторические отчёты и манифест кандидата</text>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="pa74462129d">
+   <rect x="115.92" y="93.6" width="670.68" height="209.664"/>
+  </clipPath>
+ </defs>
+</svg>

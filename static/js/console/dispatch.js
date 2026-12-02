@@ -815,7 +815,7 @@ async function refreshPredictive() {
 // ---------------------------------------------------------------------------
 // Оптимизатор бюджета модернизации (0-1 ILP)
 // ---------------------------------------------------------------------------
-function drawParetoFrontierCanvas(res) {
+function drawBudgetCurveCanvas(res) {
   const cv = $('#optFrontierCanvas');
   if (!cv) return;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -847,7 +847,7 @@ function drawParetoFrontierCanvas(res) {
   if (!pts.length) {
     ctx.fillStyle = txt3;
     ctx.font = '12px "IBM Plex Sans", sans-serif';
-    ctx.fillText('Нет допустимых точек Парето для текущих ограничений', padL, h / 2);
+    ctx.fillText('Нет рассчитанных точек бюджетной кривой для текущих ограничений', padL, h / 2);
     return;
   }
 
@@ -879,14 +879,20 @@ function drawParetoFrontierCanvas(res) {
   });
   ctx.stroke();
 
-  // Точки и текущая точка бюджета
+  // Точки и текущая точка бюджета; точка без доказанной оптимальности (time_limit) — контуром
   pts.forEach((p) => {
     const x = xOf(p.budget_rub);
     const y = yOf(p.risk_coverage_pct);
     ctx.beginPath();
     ctx.arc(x, y, p.is_current_budget ? 5 : 3, 0, Math.PI * 2);
-    ctx.fillStyle = p.is_current_budget ? warnCol : okCol;
-    ctx.fill();
+    if (p.status === 'time_limit') {
+      ctx.strokeStyle = p.is_current_budget ? warnCol : okCol;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = p.is_current_budget ? warnCol : okCol;
+      ctx.fill();
+    }
   });
 
   ctx.fillStyle = txt3;
@@ -1006,7 +1012,7 @@ function renderOptimizerResult(res) {
   }
 
   $('#optFrontierMeta').textContent = `Полный CAPEX: ${fmt((s.all_candidates_capex_rub || 0) / 1000, 0)} тыс. ₽`;
-  drawParetoFrontierCanvas(res);
+  drawBudgetCurveCanvas(res);
 }
 
 async function runOptimizerSolve() {

@@ -1,0 +1,6 @@
+models/registry.json text eol=lf
+docs/evidence/** text eol=lf
+site/results/assets/data/** text eol=lf
+docs/release/figures/** text eol=lf
+site/results/assets/figures/** text eol=lf
+site/results/assets/results-data.js text eol=lf

@@ -47,15 +47,24 @@ from fastapi import Depends, FastAPI, HTTPException, Query, Request, WebSocket, 
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from . import __app_name__, __version__, auth, config, db, demo, discovery, vision
 from .contracts import default_passport_for_instrument, resolve_instrument_identity
-from .dispatch_analyzer import DispatchAnalyzer
+from .dispatch_analyzer import SPARKLINE_SEED, DispatchAnalyzer
 from .events import EventLog, crossed_setpoint
-from .modernization_optimizer import OBJECTIVE_META, optimize_modernization_budget
+from .forecast_calibration import IntervalCalibrator
+from . import investment_planner as ip
+from .modernization_optimizer import (
+    OBJECTIVE_META,
+    build_modernization_candidates,
+    mandatory_scope_check,
+    optimize_modernization_budget,
+)
+from .ng_contracts.measurement import measurement_key
 from .prediction_events import PredictionEventTracker
 from .predictive_analytics import PredictiveAnalyzer
+from .quality_log import QualityIntervalTracker
 from .request_limits import RequestBodyLimitMiddleware
 from .scada_gateway import ScadaGateway
 from .security import (
@@ -77,6 +86,7 @@ from .spec_generator import (
 from .multigauge_service import MultiGaugeServiceMixin
 from .store_forward import StoreAndForwardBuffer
 from .stream_manager import EdgeStreamManager, FrameBroker, apply_signal_fault, encode_jpeg
+from .streamer import decode_frame_bytes
 
 logger = logging.getLogger("gaugevision.main")
 
@@ -327,6 +337,7 @@ class PassportUpdateRequest(BaseModel):
     custom_capex_rub: int | None = Field(None, ge=0, le=50_000_000)
     custom_downtime_risk_rub_yr: int | None = Field(None, ge=0, le=100_000_000)
     notes: str | None = Field(None, max_length=500)
+    equipment_id: str | None = Field(None, max_length=64)   # агрегат/оборудование: группировка приборов для аналитики
 
     @field_validator("criticality_weight")
     @classmethod
@@ -402,6 +413,96 @@ class OptimizerSolveRequest(BaseModel):
             if len(k) > 120 or len(reqs) > 20 or any(len(r) > 120 for r in reqs):
                 raise ValueError("превышен допустимый размер графа зависимостей")
         return v
+
+
+class MultiPeriodScenario(BaseModel):
+    benefit_mult: float = Field(1.0, ge=0.0, le=10.0)
+    capex_mult: float = Field(1.0, ge=0.0, le=10.0)
+
+
+class MultiPeriodRequest(BaseModel):
+    """Многопериодный план модернизации. Экономические допущения вводит пользователь явно: ставка дисконтирования
+    и срок службы обязательны, значений по умолчанию нет (MATH-REQ-04)."""
+    budgets: list[float] = Field(..., min_length=1, max_length=40)
+    discount_rate: float = Field(..., ge=-0.5, le=5.0)
+    life_years: int = Field(..., ge=1, le=100)
+    carry_over: bool = False
+    escalation: float | None = Field(None, ge=-0.5, le=5.0)   # None = удорожания нет (фиксируется в допущениях)
+    horizon_years: int | None = Field(None, ge=1, le=200)
+    objective: Literal["npv", "risk_years", "utility", "weighted"] = "npv"
+    robust: Literal["expected", "maxmin"] = "expected"
+    # M-02: "nominal" — бюджет по номинальному CAPEX, "robust" — по номиналу и CAPEX каждого сценария;
+    # None — "robust" для maxmin, "nominal" для expected (фиксируется в ответе в budget_policy)
+    budget_policy: Literal["nominal", "robust"] | None = None
+    scenarios: list[MultiPeriodScenario] | None = Field(None, max_length=10)
+    scenario_probs: list[float] | None = Field(None, max_length=10)
+    max_items: int | None = Field(None, ge=1, le=1000)
+    group: str = Field("all", max_length=120)
+    mandatory_ids: list[str] | None = Field(None, max_length=250)
+    excluded_ids: list[str] | None = Field(None, max_length=250)
+    include_healthy: bool = False
+    window_min: float = Field(60.0, ge=5.0, le=1440.0)
+    horizon_min: float = Field(60.0, ge=5.0, le=720.0)
+    time_limit_s: float = Field(10.0, ge=0.1, le=30.0)
+    mip_rel_gap: float = Field(0.0, ge=0.0, le=0.5)
+    pareto_points: int | None = Field(None, ge=2, le=20)
+    economics_config: EconomicsConfigModel | None = None
+    save_as: str | None = Field(None, min_length=1, max_length=160)
+
+    @field_validator("budgets")
+    @classmethod
+    def _finite_budgets(cls, v: list[float]) -> list[float]:
+        if any((not math.isfinite(b)) or b < 0 or b > 5e9 for b in v):
+            raise ValueError("бюджеты периодов: конечные неотрицательные значения до 5 млрд")
+        return v
+
+    @field_validator("discount_rate", "escalation", "time_limit_s", "mip_rel_gap")
+    @classmethod
+    def _finite_scalar(cls, v: float | None) -> float | None:
+        if v is not None and not math.isfinite(v):
+            raise ValueError("числовой параметр должен быть конечным")
+        return v
+
+    @field_validator("escalation")
+    @classmethod
+    def _bounded_escalation_scale(cls, v: float | None, info) -> float | None:
+        if v is not None:
+            budgets = info.data.get("budgets")
+            if budgets and len(budgets) > 1 and abs(math.log1p(v)) * (len(budgets) - 1) > math.log(1e6):
+                raise ValueError("масштаб удорожания (1 + escalation)^(T-1) превышает допустимый предел 1e6")
+        return v
+
+    @field_validator("horizon_years")
+    @classmethod
+    def _valid_horizon(cls, v: int | None, info) -> int | None:
+        if v is not None:
+            budgets = info.data.get("budgets")
+            if budgets and v < len(budgets):
+                raise ValueError("horizon_years должен быть не меньше числа периодов len(budgets)")
+            dr = info.data.get("discount_rate")
+            if dr is not None and math.isfinite(dr) and abs(math.log1p(dr)) * v > math.log(1e9):
+                raise ValueError("масштаб дисконтирования (1 + discount_rate)^horizon_years превышает допустимый предел 1e9")
+        return v
+
+    @field_validator("scenario_probs")
+    @classmethod
+    def _valid_scenario_probs(cls, v: list[float] | None, info) -> list[float] | None:
+        if v is not None:
+            if any((not math.isfinite(p)) or p < 0.0 for p in v) or abs(math.fsum(v) - 1.0) > 1e-9:
+                raise ValueError("scenario_probs: конечные неотрицательные значения с суммой 1")
+            scen = info.data.get("scenarios")
+            exp_len = len(scen) if scen else 1
+            if len(v) != exp_len:
+                raise ValueError("scenario_probs: количество вероятностей должно совпадать со scenarios")
+        return v
+
+    @model_validator(mode="after")
+    def _valid_effective_discount_scale(self) -> "MultiPeriodRequest":
+        if self.horizon_years is None and self.discount_rate < 0.0 and math.isfinite(self.discount_rate):
+            eff_h = len(self.budgets) + 10
+            if -math.log1p(self.discount_rate) * eff_h > math.log(1e9):
+                raise ValueError("масштаб дисконтирования (1 + discount_rate)^(-horizon) превышает допустимый предел 1e9")
+        return self
 
 
 class OptimizerPlanSaveRequest(OptimizerSolveRequest):
@@ -513,6 +614,8 @@ class GaugeService(MultiGaugeServiceMixin):
         self.scada = ScadaGateway()
         self.dispatch = DispatchAnalyzer()
         self.predictive = PredictiveAnalyzer()
+        self.interval_cal = IntervalCalibrator()
+        self._cal_revs: dict[str, Any] = {}
         self._last_predictive_overview: dict[str, Any] | None = None
         self.prediction_events = PredictionEventTracker()
         # задержка event loop за последние 5 мин (таймер 250 мс): диагностика оперативного контура
@@ -534,6 +637,9 @@ class GaugeService(MultiGaugeServiceMixin):
         self._tasks: dict[str, asyncio.Task] = {}
         self._db_buffer: list[tuple[Any, ...]] = []
         self._last_db_write: dict[str, float] = {}
+        self._quality_tracker = QualityIntervalTracker(config.QUALITY_INTERVAL_HEARTBEAT_S)
+        self._quality_buffer: list[dict[str, Any]] = []
+        self.db_flush_dropped_rows = 0
         self._bg: list[asyncio.Task] = []
         self._pending_io: set[asyncio.Task] = set()
         self.lan_ip = config.get_lan_ip()
@@ -615,8 +721,11 @@ class GaugeService(MultiGaugeServiceMixin):
         self.bench_last.clear()
         self._db_buffer.clear()
         self._last_db_write.clear()
+        self._quality_tracker = QualityIntervalTracker(config.QUALITY_INTERVAL_HEARTBEAT_S)
+        self._quality_buffer.clear()
         self.active_run = None
         await db.init_db()
+        await self.load_interval_calibrator()
         await auth.bootstrap_default_users()
         persisted_evs, persisted_snaps = await db.load_persisted_events(limit=config.EVENTS_MAX)
         if persisted_evs:
@@ -972,23 +1081,40 @@ class GaugeService(MultiGaugeServiceMixin):
           3. Для стендовых симулируемых приборов в демопрофиле (только если в SQLite ещё не
              накопилось 6 точек после свежего старта) — 15-минутный расчётный профиль симулятора.
              Для живых камер никогда не подставляются синтетические данные.
+
+        Причинность (MATH-FIX-01, P-01): ряд формируется «по состоянию на» `now` — из архива, RAM и симулятора
+        берутся только отсчёты с меткой t ≤ now, и фильтр применяется ДО усреднения по корзинам. Отсчёт, записанный
+        после `now` (конкурентное поступление), не попадает ни в ряд, ни в корзину с более ранними точками.
+
+        Ревизии шкалы (MATH-FIX-01, P-02): ряд берётся только из сегмента (calibration_rev, unit), с которым
+        поступил прибор в `instruments`: архив фильтруется по этой ревизии и единице, окно RAM используется, только
+        если оно помечено тем же сегментом. Точек нового сегмента мало — прогноз честно `insufficient_data`.
         """
         now = float(time.time() if now_unix is None else now_unix)
         since_dt = _dt.datetime.fromtimestamp(now - max(5.0, float(window_min)) * 60.0, tz=_dt.timezone.utc)
-        until_dt = _dt.datetime.fromtimestamp(now + 10.0, tz=_dt.timezone.utc)
+        until_dt = _dt.datetime.fromtimestamp(now, tz=_dt.timezone.utc)
         ids = [resolve_instrument_identity(inst).instrument_id for inst in instruments]
+        keys = {resolve_instrument_identity(inst).instrument_id: DispatchAnalyzer.series_key(inst) for inst in instruments}
         db_series = await db.get_instrument_series(
             ids,
             since_iso=since_dt.isoformat(timespec="milliseconds"),
             until_iso=until_dt.isoformat(timespec="milliseconds"),
             max_per_instrument=300,
+            calibration_revs={k: v[0] for k, v in keys.items() if v[0] is not None},
+            units={k: v[1] for k, v in keys.items() if v[1]},
         )
+        mem_key = getattr(self.dispatch, "_series_key", {})
         out: dict[str, list[tuple[float, float]]] = {}
         for inst in instruments:
             ident = resolve_instrument_identity(inst)
             iid = ident.instrument_id
-            pts: list[tuple[float, float]] = list(db_series.get(iid) or [])
-            mem_pts = [(p[0], p[1]) for p in self.dispatch._series.get(iid, ()) if p[0] >= since_dt.timestamp()]
+            key = keys[iid]
+            pts: list[tuple[float, float]] = [p for p in (db_series.get(iid) or []) if p[0] <= now]
+            buf = self.dispatch._series.get(iid, ())
+            if key[0] is not None and mem_key.get(iid) != key:
+                buf = ()  # окно RAM другого (или неизвестного) сегмента шкалы
+            mem_pts = [(p[0], p[1]) for p in buf
+                       if since_dt.timestamp() <= p[0] <= now and not (len(p) > 2 and p[2] == SPARKLINE_SEED)]
             if mem_pts:
                 pts.extend(mem_pts)
             # Если стендовый симулятор только что запущен и в SQLite/RAM ещё нет 6 точек — берём его историю
@@ -1000,7 +1126,7 @@ class GaugeService(MultiGaugeServiceMixin):
                         try:
                             t_r = _dt.datetime.fromisoformat(str(r["timestamp_iso8601"]).replace("Z", "+00:00")).timestamp()
                             v_r = float(r["value"])
-                            if math.isfinite(v_r):
+                            if math.isfinite(v_r) and t_r <= now:
                                 pts.append((t_r, v_r))
                         except (TypeError, ValueError, KeyError):
                             continue
@@ -1043,6 +1169,8 @@ class GaugeService(MultiGaugeServiceMixin):
                 insts, series_map, window_min=window_min, horizon_min=horizon_min, now_unix=now
             ),
         )
+        if config.PREDICTIVE_INTERVAL_CALIBRATION:
+            ov = self._apply_interval_calibration(ov, insts, now)
         self._last_predictive_overview = ov
         self._predictive_cache[cache_key] = (time.monotonic(), ov)
         if len(self._predictive_cache) > 16:
@@ -1051,6 +1179,39 @@ class GaugeService(MultiGaugeServiceMixin):
         if persist and ov.get("instruments"):
             await db.save_predictive_snapshots(ov["instruments"])
         return ov
+
+    def _apply_interval_calibration(self, ov: dict[str, Any], insts: list[dict[str, Any]], now: float) -> dict[str, Any]:
+        """Калиброванные интервалы рядом с исходными (аддитивно). Ряд калибратора привязан к ревизии калибровки
+        прибора: смена ревизии сбрасывает состояние (R7). Исходные поля прогноза не изменяются."""
+        revs = {str(i.get("id")): i.get("calibration_rev") for i in insts}
+        items = []
+        for it in ov.get("instruments") or []:
+            iid = str(it.get("instrument_id"))
+            rev = revs.get(iid)
+            if iid in self._cal_revs and self._cal_revs[iid] != rev:
+                self.interval_cal.reset(iid)
+            self._cal_revs[iid] = rev
+            self.interval_cal.register(it, t_origin=now, rev=rev)
+            items.append(self.interval_cal.calibrate(it))
+        return {**ov, "instruments": items}
+
+    async def save_interval_calibrator(self) -> None:
+        if config.PREDICTIVE_INTERVAL_CALIBRATION:
+            await db.set_state("forecast_calibrator", {"state": self.interval_cal.state_dict(),
+                                                       "revs": {k: v for k, v in self._cal_revs.items()}})
+
+    async def load_interval_calibrator(self) -> None:
+        if not config.PREDICTIVE_INTERVAL_CALIBRATION:
+            return
+        saved = await db.get_state("forecast_calibrator")
+        if not saved:
+            return
+        try:
+            self.interval_cal.load_state_dict(saved["state"])
+            self._cal_revs = dict(saved.get("revs") or {})
+        except Exception as exc:  # noqa: BLE001 - несовместимое состояние = старт с априорных значений
+            logger.warning("Состояние калибратора интервалов не загружено: %s", exc)
+            self.interval_cal = IntervalCalibrator()
 
     def _publish_prediction_events(self, pred_ov: dict[str, Any] | None) -> list[dict[str, Any]]:
         """Переходы прогноза прибора (app/prediction_events.py) — в журнал, SQLite, пульты и S&F."""
@@ -1236,11 +1397,36 @@ class GaugeService(MultiGaugeServiceMixin):
         }
 
     def architecture_streams(self) -> list[dict[str, Any]]:
+        def _fresh_reading(cam_meta: dict[str, Any], tel: dict[str, Any], rd: dict[str, Any]) -> dict[str, Any]:
+            last_valid_ts = rd.get("last_valid_ts") or (rd.get("ts") if rd.get("valid") else None)
+            rd_live = {**rd, "last_valid_ts": last_valid_ts} if rd else None
+            states = demo.compute_live_states(cam_meta, tel, rd_live)
+            meas_state = states["meas_state"]
+            is_fresh = meas_state in ("valid", "hold") and rd.get("value") is not None
+            value = rd.get("value") if is_fresh else None
+            level = (rd.get("level") or ("normal" if meas_state == "valid" else "stale")) if is_fresh else "stale"
+            return {
+                "value": value,
+                "level": level,
+                "valid": bool(states["has_fresh_reading"]),
+                "confidence": rd.get("confidence") if is_fresh else None,
+                "freshness": meas_state,
+                "meas_state": meas_state,
+                "reading_age_s": states["reading_age_s"],
+                "frame_age_s": states["frame_age_s"],
+                "quality_status": states["quality"],
+                "conn_state": states["conn_state"],
+                "has_fresh_frame": states["has_fresh_frame"],
+                "has_fresh_reading": states["has_fresh_reading"],
+                "last_valid_ts": last_valid_ts,
+            }
+
         out: list[dict[str, Any]] = []
         for cid, cam in self.cameras.items():
             tel = self.streams.channel_telemetry(cid)
             rd = self.last.get(cid) or {}
             pub = self.public_camera(cam)
+            fresh = _fresh_reading(cam, tel, rd)
             out.append({
                 "id": cid,
                 "code": pub.get("code") or cid[:8],
@@ -1256,10 +1442,8 @@ class GaugeService(MultiGaugeServiceMixin):
                 "fail_count": tel.get("fail_count", 0),
                 "last_error": tel.get("last_error"),
                 "inference_ms": rd.get("process_ms") or tel["adaptive"]["inference_ms"],
-                "value": rd.get("value"),
                 "unit": cam["unit"],
-                "level": rd.get("level") or "stale",
-                "confidence": rd.get("confidence"),
+                **fresh,
                 "quality": tel["quality"],
                 "adaptive": tel["adaptive"],
                 "ring_buffer": tel["ring_buffer"],
@@ -1269,6 +1453,7 @@ class GaugeService(MultiGaugeServiceMixin):
         for bid, ch in self.bench_channels.items():
             tel = self.streams.channel_telemetry(bid)
             rd = self.bench_last.get(bid) or {}
+            fresh = _fresh_reading(ch, tel, rd)
             out.append({
                 "id": bid,
                 "code": ch["code"],
@@ -1284,10 +1469,8 @@ class GaugeService(MultiGaugeServiceMixin):
                 "fail_count": tel.get("fail_count", 0),
                 "last_error": tel.get("last_error"),
                 "inference_ms": rd.get("process_ms") or tel["adaptive"]["inference_ms"],
-                "value": rd.get("value"),
                 "unit": ch["unit"],
-                "level": rd.get("level") or "normal",
-                "confidence": rd.get("confidence"),
+                **fresh,
                 "quality": tel["quality"],
                 "adaptive": tel["adaptive"],
                 "ring_buffer": tel["ring_buffer"],
@@ -1310,8 +1493,28 @@ class GaugeService(MultiGaugeServiceMixin):
             await asyncio.wait(list(self._pending_io), timeout=10.0)
         await self.scada.stop()
         await self.store_forward.close()
+        self._quality_buffer.extend(self._quality_tracker.flush_open())
         await self._flush_db()
+        with contextlib.suppress(Exception):
+            await self.save_interval_calibrator()
         await db.close_db()
+        from . import multigauge
+
+        old_executor = getattr(self, "executor", None)
+        old_analytics = getattr(self, "analytics_executor", None)
+        if old_executor is not None:
+            old_executor.shutdown(wait=False, cancel_futures=True)
+            self.executor = ThreadPoolExecutor(
+                max_workers=config.VISION_EXECUTOR_WORKERS,
+                thread_name_prefix="vision",
+            )
+        if old_analytics is not None:
+            old_analytics.shutdown(wait=False, cancel_futures=True)
+            self.analytics_executor = ThreadPoolExecutor(
+                max_workers=2,
+                thread_name_prefix="analytics",
+            )
+        multigauge.shutdown_pool(wait=False, cancel_futures=True)
 
     def _start_camera(self, cam: dict[str, Any]) -> None:
         cam_id = cam["id"]
@@ -1393,7 +1596,9 @@ class GaugeService(MultiGaugeServiceMixin):
                 elif frame is not None and frame_no != last_no:
                     last_no = frame_no
                     eff_frame = apply_signal_fault(frame, fault) if fault in ("steam", "low_light", "glare", "partial_occlusion") else frame
-                    qrep = qa.analyze(eff_frame, stream_online=True, injected_fault=fault)
+                    # анализ качества кадра (2-5 мс) — в пул потоков, а не в цикл событий (IND-REQ-04)
+                    qrep = await loop.run_in_executor(
+                        self.executor, lambda: qa.analyze(eff_frame, stream_online=True, injected_fault=fault))
                     if self.is_multi(cam_id):
                         # несколько приборов в кадре: один проход детектора на весь источник
                         views = self.multi_views(cam_id)
@@ -1427,6 +1632,16 @@ class GaugeService(MultiGaugeServiceMixin):
                 logger.exception("[%s] ошибка конвейера: %s", cam_id[:8], exc)
             await self._sleep_with_motion_wakeup(cam_id, adaptive, last_no, max(0.05, adaptive.interval - (time.monotonic() - t0)))
 
+    def _invalidate_instrument_series(self, inst_id: str) -> None:
+        """Смена шкалы или единицы прибора (MATH-FIX-01, P-02): окно RAM, спарклайн, кэш и последний обзор прогноза
+        прежней шкалы больше не используются; состояние калибратора интервалов прибора сбрасывается."""
+        self.dispatch.forget_series(inst_id)
+        self._live_spark.pop(inst_id, None)
+        self._predictive_cache.clear()
+        self._last_predictive_overview = None
+        self.interval_cal.reset(inst_id)
+        self._cal_revs.pop(inst_id, None)
+
     def _reset_instrument_filter(self, inst_id: str, source_id: str) -> None:
         mp = self.mg.get(source_id)
         if mp is not None and inst_id in mp.pipelines:
@@ -1448,6 +1663,9 @@ class GaugeService(MultiGaugeServiceMixin):
             return
         ts = db.utcnow_iso()
         prev = self.last.get(cam_id) or {}
+        if prev.get("calibration_rev") is not None and int(prev["calibration_rev"]) != cal_rev:
+            # первый отсчёт новой ревизии шкалы: спарклайн прежней шкалы не продолжается (P-02)
+            self._live_spark.pop(cam_id, None)
         stream_info = self.streams.info(source_id)
         out_of_scale = bool(r.debug.get("out_of_scale"))
 
@@ -1500,6 +1718,14 @@ class GaugeService(MultiGaugeServiceMixin):
             state["sparkline"] = list(self._live_spark[cam_id])
         self.last[cam_id] = state
         self.hub.broadcast({"type": "reading", "cam_id": cam_id, **state})
+        # периоды недостоверности (причина, состояние качества) — в журнал интервалов, а не «дырой» в истории
+        usable = bool(r.valid and shown_val is not None)
+        if usable and config.PREDICTIVE_INTERVAL_CALIBRATION:
+            self.interval_cal.observe(cam_id, time.time(), float(shown_val), rev=cal_rev)
+        self._quality_buffer.extend(self._quality_tracker.observe(
+            cam_id, ts, usable, state=state.get("quality"),
+            reason=None if usable else (state.get("invalid_reason") or ("awaiting_post_cal" if awaiting_post_cal else None)),
+            calibration_rev=cal_rev, mono=time.monotonic()))
 
         # Переходы зон уставок фиксируются только по достоверному измерению CV
         if r.valid and r.ema_value is not None:
@@ -1548,10 +1774,24 @@ class GaugeService(MultiGaugeServiceMixin):
                 active_run_id,
                 cam_id,
                 cal_rev,
+                state.get("quality"),
+                r.needle_confidence,
+                None,  # source_ts: источники кадров метку своих часов пока не передают (NULL, не серверное время)
+                measurement_key(cam_id, state.get("last_frame_ts") or ts, cal_rev),
+                state.get("vision_engine"),
+                state.get("vision_profile"),
             ))
 
     # -- фоновые задачи -------------------------------------------------------
     async def _flush_db(self) -> None:
+        if self._quality_buffer:
+            qrows, self._quality_buffer = self._quality_buffer, []
+            qrows = [q for q in qrows if q["instrument_id"] in self.instruments or q["instrument_id"] in self.cameras]
+            try:
+                await db.upsert_quality_intervals(qrows)
+            except Exception as exc:
+                logger.error("Ошибка записи интервалов недостоверности (%d): %s", len(qrows), exc)
+                self._quality_buffer = (qrows + self._quality_buffer)[-config.DB_FLUSH_RETRY_MAX_ROWS:]
         if not self._db_buffer:
             return
         rows, self._db_buffer = self._db_buffer, []
@@ -1559,7 +1799,15 @@ class GaugeService(MultiGaugeServiceMixin):
         try:
             await db.insert_readings(rows)
         except Exception as exc:
-            logger.error("Ошибка записи телеметрии (%d строк): %s", len(rows), exc)
+            # пачка возвращается в буфер и повторится: вставка идемпотентна (measurement_key), дублей не будет;
+            # память ограничена, при переполнении теряются самые старые строки и это считается
+            merged = rows + self._db_buffer
+            over = max(0, len(merged) - config.DB_FLUSH_RETRY_MAX_ROWS)
+            if over:
+                self.db_flush_dropped_rows += over
+            self._db_buffer = merged[over:]
+            logger.error("Ошибка записи телеметрии (%d строк, повтор, потеряно всего %d): %s", len(rows),
+                         self.db_flush_dropped_rows, exc)
 
     async def _db_writer(self) -> None:
         while True:
@@ -1586,6 +1834,7 @@ class GaugeService(MultiGaugeServiceMixin):
             try:
                 self.lan_ip = config.get_lan_ip()
                 await db.prune_sessions()
+                await self.save_interval_calibrator()
                 if time.time() - last_prune > 86400:
                     removed = await db.prune_history(config.HISTORY_KEEP_DAYS)
                     last_prune = time.time()
@@ -1784,6 +2033,8 @@ class GaugeService(MultiGaugeServiceMixin):
         mp = self.mg.get(cam_id)
         if mp is not None and cam_id in mp.pipelines and (reset_roi or scale_changed or unit_changed):
             mp.pipelines[cam_id].reset()
+        if scale_changed or unit_changed:
+            self._invalidate_instrument_series(cam_id)
         if restart:
             await self._stop_camera(cam_id)
             self.last.pop(cam_id, None)
@@ -1861,6 +2112,8 @@ class GaugeService(MultiGaugeServiceMixin):
         self._mg_forget_source(cam_id)
         self._last_db_write.pop(cam_id, None)
         self._db_buffer = [r for r in self._db_buffer if r[0] != cam_id]
+        self._quality_tracker.forget(cam_id)
+        self._quality_buffer = [q for q in self._quality_buffer if q["instrument_id"] != cam_id]
         await db.delete_camera(cam_id)
         self.hub.broadcast({"type": "camera_deleted", "cam_id": cam_id})
         self.events.forget_camera(cam_id)
@@ -1906,8 +2159,21 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         await service.stop()
 
 
-app = FastAPI(title=__app_name__, version=__version__, lifespan=lifespan,
-              docs_url="/api/docs", redoc_url=None)
+def _api_docs_enabled() -> bool:
+    import os
+
+    return config.is_demo_mode() or os.environ.get("GAUGEVISION_ENABLE_API_DOCS", "").strip() == "1"
+
+
+_docs_enabled = _api_docs_enabled()
+app = FastAPI(
+    title=__app_name__,
+    version=__version__,
+    lifespan=lifespan,
+    docs_url="/api/docs" if _docs_enabled else None,
+    redoc_url=None,
+    openapi_url="/openapi.json" if _docs_enabled else None,
+)
 app.add_middleware(RequestBodyLimitMiddleware, max_bytes=10 * 1024 * 1024)
 app.mount("/static", StaticFiles(directory=str(config.STATIC_DIR)), name="static")
 
@@ -2863,9 +3129,8 @@ async def api_phone_session(
 
 
 def _decode_image(data: bytes) -> np.ndarray | None:
-    arr = np.frombuffer(data, dtype=np.uint8)
-    frame = cv2.imdecode(arr, cv2.IMREAD_COLOR)
-    return frame if frame is not None and frame.size else None
+    """Декодирование кадра смартфона с проверкой формата и размеров по заголовку до распаковки (IND-SEC-004)."""
+    return decode_frame_bytes(data)
 
 
 @app.websocket("/ws/phone/{cam_id}")
@@ -3286,8 +3551,10 @@ async def api_dispatch_instrument(
         raise HTTPException(404, "Прибор не найден")
     events = service.events.list(limit=500)
     item = service.dispatch.analyze_instrument(target, events, service.stream_telemetry_map().get(inst_id))
-    series_map = await service.collect_predictive_series([target], window_min=60.0)
-    pred = service.predictive.analyze_series(target, series_map.get(inst_id, []), window_min=60.0, horizon_min=60.0)
+    now = time.time()  # один момент расчёта для сборки ряда и прогноза (причинность, P-01)
+    series_map = await service.collect_predictive_series([target], window_min=60.0, now_unix=now)
+    pred = service.predictive.analyze_series(target, series_map.get(inst_id, []), window_min=60.0, horizon_min=60.0,
+                                             now_unix=now)
     return {
         **item,
         "rate_series": item.get("rate_series") or service.dispatch.rate_series_for(inst_id, item.get("sparkline") or []),
@@ -3451,6 +3718,141 @@ async def api_optimizer_solve(
     return res
 
 
+@app.post("/api/optimizer/multiperiod")
+async def api_optimizer_multiperiod(
+    req: MultiPeriodRequest,
+    request: Request,
+    user: dict[str, Any] = Depends(auth.require_role("engineer")),
+) -> dict[str, Any]:
+    """Календарный план модернизации (MILP, `investment_planner`). Допущения — только введённые пользователем и
+    справочные коэффициенты продукта с явной пометкой; план с `save_as` сохраняется вместе с допущениями."""
+    if not ip.HIGHS_AVAILABLE:
+        raise HTTPException(503, "Многопериодный планировщик недоступен: нет решателя HiGHS (scipy.optimize.milp)")
+    await service._flush_db()
+    instruments = service.public_instruments()
+    events = service.events.list(limit=500)
+    loop = asyncio.get_running_loop()
+    disp = await loop.run_in_executor(
+        service.analytics_executor,
+        lambda: service.dispatch.overview(instruments, events, service.stream_telemetry_map()),
+    )
+    pred = await service.compute_predictive_overview(instruments=instruments, window_min=req.window_min,
+                                                     horizon_min=req.horizon_min)
+    passports = await service.get_merged_passports(instruments)
+    life = ip.Assumption(float(req.life_years), ip.STATUS_USER)
+    esc = ip.Assumption(float(req.escalation or 0.0), ip.STATUS_USER,
+                        "удорожание не задано пользователем: принято 0" if req.escalation is None else "")
+    cfg = ip.PlanConfig(periods=len(req.budgets), budgets=list(req.budgets),
+                        discount_rate=ip.Assumption(req.discount_rate, ip.STATUS_USER), escalation=esc,
+                        horizon_years=req.horizon_years, carry_over=req.carry_over, max_items=req.max_items)
+    scen = [s.model_dump() for s in req.scenarios] if req.scenarios else None
+
+    def _solve() -> dict[str, Any]:
+        cands = build_modernization_candidates(
+            dispatch_overview=disp, predictive_overview=pred, passports_by_id=passports,
+            economics_config=req.economics_config.model_dump(exclude_none=True) if req.economics_config else None,
+            group_filter=req.group, include_healthy=req.include_healthy,
+            mandatory_ids=set(req.mandatory_ids or []), excluded_ids=set(req.excluded_ids or []),
+            auto_mandatory_critical=False)
+        # MATH-FIX-01 (M-04): обязательная позиция не может пропасть из-за неизвестного ID или фильтра группы —
+        # такие запросы получают статус invalid_input / infeasible с диагностикой, решатель не вызывается
+        scope = mandatory_scope_check(dispatch_overview=disp, candidates=cands,
+                                      mandatory_ids=set(req.mandatory_ids or []),
+                                      excluded_ids=set(req.excluded_ids or []), group_filter=req.group)
+        items = ip.items_from_candidates(cands, life_years=life)
+        policy = req.budget_policy or ("robust" if req.robust == "maxmin" else "nominal")
+        eco_dump = req.economics_config.model_dump(exclude_none=True) if req.economics_config else {}
+        econ_origin_meta = {
+            "pricing_basis": "demo" if eco_dump.get("demo_pricing", config.is_demo_mode()) else "user_supplied",
+            "catalog": "spec_generator.DIGITAL_SENSOR_CATALOG",
+            "config_defaults": {
+                "commissioning_rate": eco_dump.get("commissioning_rate", config.ECO_COMMISSIONING_RATE),
+                "rounds_savings_per_unit_rub": eco_dump.get("rounds_savings_per_unit_rub", config.ECO_ROUNDS_SAVINGS_RUB_YR),
+                "opex_per_sensor_rub_yr": eco_dump.get("opex_per_sensor_rub_yr", config.ECO_OPEX_PER_SENSOR_RUB_YR),
+            },
+            "items": {i.item_id: (i.economics_origin or {}) for i in items},
+        }
+        if scope["status"] != "ok":
+            res = ip.plan_result(scope["status"], cfg, objective=req.objective, robust=req.robust,
+                                 t0=time.perf_counter(), mip_rel_gap=req.mip_rel_gap, message=scope["message"],
+                                 infeasibility_reasons=scope["reasons"], budget_policy=policy,
+                                 scenarios=scen, scenario_probs=req.scenario_probs,
+                                 economics_origin=econ_origin_meta)
+        else:
+            res = ip.solve_plan(items, cfg, objective=req.objective, scenarios=scen,
+                                scenario_probs=req.scenario_probs, robust=req.robust,
+                                time_limit_s=req.time_limit_s, mip_rel_gap=req.mip_rel_gap, budget_policy=policy)
+            planned = {r["item_id"] for r in res.get("schedule") or []}
+            lost = sorted(i.item_id for i in items if i.mandatory and i.item_id not in planned)
+            if res.get("has_feasible_solution") and lost:  # защита: независимая сверка обязательных с планом
+                res = ip.plan_result("numerical_error", cfg, objective=req.objective, robust=req.robust,
+                                     t0=time.perf_counter(), mip_rel_gap=req.mip_rel_gap, budget_policy=policy,
+                                     scenarios=scen, scenario_probs=req.scenario_probs,
+                                     economics_origin=econ_origin_meta,
+                                     message=f"обязательные позиции отсутствуют в плане: {lost}")
+        res["economics_origin"] = econ_origin_meta
+        res.setdefault("assumptions", {})["economics_origin"] = econ_origin_meta
+        res["mandatory_scope"] = scope
+        res["candidates_total"] = len(items)
+        # годовой чистый эффект плана: Σ (benefit − OPEX) выбранных позиций, номинально, без дисконта и сценариев —
+        # та же семантика, что у однопериодного total_net_annual_effect_rub (M-05: раньше всегда 0)
+        planned_ids = {r["item_id"] for r in res.get("schedule") or []} if res.get("has_feasible_solution") else set()
+        res["_net_annual_effect"] = int(round(math.fsum(i.annual_benefit - i.annual_opex
+                                                        for i in items if i.item_id in planned_ids)))
+        res["life_years"] = vars(life)
+        if req.pareto_points and res.get("has_feasible_solution"):
+            pf_pts, pf_meta = ip.pareto_front(
+                items, cfg, n_points=req.pareto_points, scenarios=scen,
+                scenario_probs=req.scenario_probs, robust=req.robust,
+                budget_policy=policy, time_limit_s=req.time_limit_s, return_meta=True,
+            )
+            res["pareto_front"] = pf_pts
+            res["pareto_front_meta"] = {
+                **pf_meta,
+                "method": "epsilon_constraint_sample", "points_requested": req.pareto_points, "complete": False,
+                "nondominance": "только внутри выборки, по неокруглённым значениям цели и риск-годам",
+                "basis": f"сценарии={len(res.get('scenarios') or [1])}, робастность={req.robust}, бюджет={policy}",
+            }
+        return res
+
+    try:
+        res = await loop.run_in_executor(service.analytics_executor, _solve)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    # MATH-FIX-01 (M-01): результат ядра имеет единую схему при любом статусе; план есть только при
+    # has_feasible_solution (недопустимая задача, тайм-аут без incumbent — статус без плана, не KeyError)
+    res.setdefault("assumptions", {})["life_years"] = vars(life)
+    has_plan = bool(res.get("has_feasible_solution"))
+    res["kind"] = "multiperiod"
+    res["budget_rub"] = int(sum(req.budgets))
+    res["selected"] = [{"instrument_id": x["item_id"], "period": x["period"], "capex_rub": x["capex"]}
+                       for x in (res.get("schedule") or [])] if has_plan else []
+    net_eff = int(res.pop("_net_annual_effect", 0) or 0)
+    net_eff = net_eff if has_plan else 0
+    total_capex = int(sum(res.get("spend_by_period") or [])) if has_plan else 0
+    res["summary"] = {"total_capex_rub": total_capex,
+                      "selected_count": len(res["selected"]), "total_net_annual_effect_rub": net_eff,
+                      "total_risk_reduction": res.get("risk_years") if has_plan else None,
+                      "candidates_total": res.get("candidates_total"),
+                      "remaining_budget_rub": max(0, int(sum(req.budgets)) - total_capex) if has_plan else None}
+    # фактический статус решателя для потребителей формата однопериодного плана (ТЗ, контракт EngineeringPlan):
+    # без этого блока генератор ТЗ подставлял «optimal» и gap 0 к плану time_limit
+    res["solver"] = {"status": res.get("status"), "solver_name": "highs_milp",
+                     "optimality_gap": res.get("optimality_gap"), "has_feasible_solution": has_plan,
+                     "infeasibility_reason": None if has_plan else res.get("message")}
+    if req.save_as:
+        if not has_plan or res.get("status") not in ("optimal", "time_limit"):
+            raise HTTPException(422, f"План не сохранён: статус решателя «{res.get('status')}», допустимого плана нет")
+        saved = await db.save_modernization_plan(name=req.save_as, created_by=user["username"], result=res)
+        res["plan_id"] = saved["id"]
+    await db.log_audit(
+        username=user["username"], role=user["role"], action="OPTIMIZER_MULTIPERIOD",
+        target=f"periods={len(req.budgets)}:{req.objective}:{res.get('status')}", status_code=200,
+        ip=request.client.host if request.client else None,
+    )
+    return res
+
+
 @app.post("/api/optimizer/plans")
 async def api_optimizer_plan_save(
     req: OptimizerPlanSaveRequest,
@@ -3458,8 +3860,14 @@ async def api_optimizer_plan_save(
     user: dict[str, Any] = Depends(auth.require_role("engineer")),
 ) -> dict[str, Any]:
     result = await api_optimizer_solve(req, request=request, user=user)
-    if result.get("status") == "infeasible":
-        raise HTTPException(422, (result.get("solver") or {}).get("infeasibility_reason") or "План несовместим с ограничениями")
+    solver_info = result.get("solver") or {}
+    has_feasible = bool(solver_info.get("has_feasible_solution"))
+    if not has_feasible or result.get("status") not in ("optimal", "time_limit"):
+        raise HTTPException(
+            422,
+            solver_info.get("infeasibility_reason")
+            or f"План не сохранён: статус решателя «{result.get('status')}», допустимого плана нет",
+        )
     saved = await db.save_modernization_plan(name=req.name, created_by=user["username"], result=result)
     await db.log_audit(
         username=user["username"], role=user["role"], action="OPTIMIZER_PLAN_SAVE",
@@ -3558,7 +3966,7 @@ async def api_specs_catalog(
             "plant_name": config.PLANT_NAME,
             "branch_name": config.PLANT_BRANCH,
             "workshop": "Котлотурбинный цех (КТЦ)",
-            "customer": "ПАО «Интер РАО»",
+            "customer": "Демонстрационная организация",
             "contractor": "Служба КИПиА, АСУ ТП и видеоаналитики GaugeVision AI",
         },
     }
@@ -3648,8 +4056,14 @@ async def _resolve_spec_optimization(
             include_frontier=False,
             time_limit_s=2.0,
         )
-        if opt_res.get("status") == "infeasible":
-            raise HTTPException(422, (opt_res.get("solver") or {}).get("infeasibility_reason") or "Бюджет недостаточен")
+        solver_info = opt_res.get("solver") or {}
+        has_feasible = bool(solver_info.get("has_feasible_solution"))
+        if not has_feasible or opt_res.get("status") not in ("optimal", "time_limit"):
+            raise HTTPException(
+                422,
+                solver_info.get("infeasibility_reason")
+                or f"Оптимизация для ТЗ не дала допустимого решения (статус «{opt_res.get('status')}»)",
+            )
         sel_ids = [x["instrument_id"] for x in opt_res.get("selected") or []]
     return opt_res, sel_ids
 
