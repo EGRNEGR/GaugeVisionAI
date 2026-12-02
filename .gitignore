@@ -56,3 +56,8 @@ reports/remediation/tests/.validation_tools.json
 
 *.db-shm
 *.db-wal
+
+# Curated static data served by the release dashboard
+!/site/results/assets/data/
+!/site/results/assets/data/*.csv
+!/site/results/assets/data/*.json
