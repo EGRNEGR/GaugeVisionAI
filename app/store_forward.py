@@ -104,8 +104,8 @@ def _sanitize_json(obj: Any) -> Any:
 class StoreAndForwardBuffer:
     """Асинхронная персистентная очередь Store-and-Forward на базе SQLite WAL."""
 
-    def __init__(self, db_path: Path | None = None) -> None:
-        self._explicit_path = db_path
+    def __init__(self, db_path: Path | str | None = None) -> None:
+        self._explicit_path: Path | None = Path(db_path) if db_path else None
         self._lock = asyncio.Lock()
         # Сериализует живую доставку и досылку пачек: одна запись не уходит дважды
         # из-за гонки enqueue() и flush_pending(). Порядок захвата: _deliver_lock, затем _lock.
@@ -410,7 +410,7 @@ class StoreAndForwardBuffer:
             pending_now = await self.pending_count()
             if pending_now > 1 or self._outage_active:
                 return {"seq_id": seq_id, "event_uuid": ev_uuid, "status": "pending", "size_bytes": size_bytes}
-            delivered = await self._deliver_items([{
+            delivered_n = await self._deliver_items([{
                 "seq_id": seq_id,
                 "event_uuid": ev_uuid,
                 "edge_node": config.EDGE_NODE_ID,
@@ -425,29 +425,37 @@ class StoreAndForwardBuffer:
                 "frame_sha256": frame_sha,
                 "retry_count": 0,
             }])
-            if delivered:
+            if delivered_n >= 1:
                 await self._mark_sent([seq_id], batch_id="live", sent_at=utcnow_iso())
                 return {"seq_id": seq_id, "event_uuid": ev_uuid, "status": "sent", "size_bytes": size_bytes}
             await self._record_retry([seq_id], error="delivery_failed")
         return {"seq_id": seq_id, "event_uuid": ev_uuid, "status": "pending", "size_bytes": size_bytes}
 
-    async def _deliver_items(self, items: list[dict[str, Any]]) -> bool:
+    async def _deliver_items(self, items: list[dict[str, Any]]) -> int:
+        """Число подтверждённых записей с начала `items` (по порядку seq_id).
+
+        Колбэк может вернуть bool (всё/ничего) или объект с атрибутом `delivered`
+        (scada_gateway.BatchDelivery): тогда подтверждённый префикс пачки не досылается повторно."""
         if self._outage_active:
-            return False
+            return 0
         if self._deliver_cb is None:
-            return True
+            return len(items)
         try:
-            ok = bool(await self._deliver_cb(items))
-            if ok:
+            res = await self._deliver_cb(items)
+            if isinstance(res, bool) or not hasattr(res, "delivered"):
+                delivered = len(items) if bool(res) else 0
+            else:
+                delivered = max(0, min(len(items), int(getattr(res, "delivered"))))
+            if delivered >= len(items):
                 self._consecutive_delivery_fails = 0
                 self._retry_backoff_until = 0.0
             else:
                 self._consecutive_delivery_fails += 1
-            return ok
+            return delivered
         except Exception as exc:
             self._consecutive_delivery_fails += 1
             logger.warning("Store-and-Forward delivery error: %s", exc)
-            return False
+            return 0
 
     async def _record_retry(self, seq_ids: list[int], *, error: str) -> None:
         if not seq_ids:
@@ -544,11 +552,8 @@ class StoreAndForwardBuffer:
                     batch_id = f"batch-{int(time.time())}-{uuid.uuid4().hex[:6]}"
                     items: list[dict[str, Any]] = []
                     seq_ids: list[int] = []
-                    bytes_sent = 0
-                    frames_sent = 0
                     for r in rows:
                         seq_ids.append(int(r["seq_id"]))
-                        bytes_sent += int(r["size_bytes"] or 0)
                         try:
                             parsed = json.loads(r["payload_json"])
                         except json.JSONDecodeError:
@@ -564,7 +569,6 @@ class StoreAndForwardBuffer:
                                 logger.error("Store-and-Forward: нарушение целостности frame_blob для seq_id=%s", r["seq_id"])
                             else:
                                 stored_sha = stored_sha or actual_sha
-                            frames_sent += 1
                         items.append({
                             "seq_id": int(r["seq_id"]),
                             "event_uuid": r["event_uuid"],
@@ -582,29 +586,35 @@ class StoreAndForwardBuffer:
                             "retry_count": int(r["retry_count"] or 0),
                         })
 
-                    ok = await self._deliver_items(items)
-                    if not ok:
-                        await self._record_retry(seq_ids, error="batch_delivery_failed")
+                    delivered_n = await self._deliver_items(items)
+                    if delivered_n > 0:
+                        done_ids = seq_ids[:delivered_n]
+                        done_items = items[:delivered_n]
+                        completed_at = utcnow_iso()
+                        rec = {
+                            "batch_id": batch_id,
+                            "started_at": started_at,
+                            "completed_at": completed_at,
+                            "items_count": len(done_ids),
+                            "bytes_sent": sum(int(it["size_bytes"]) for it in done_items),
+                            "frames_sent": sum(1 for it in done_items if it["has_frame"]),
+                            "target": "SCADA / MQTT / Central",
+                            "status": "delivered" if delivered_n == len(seq_ids) else "partial",
+                        }
+                        await self._mark_sent(done_ids, batch_id=batch_id, sent_at=completed_at, batch_record=rec)
+                        self._recent_batches.append(rec)
+                        self._last_batch_size = len(done_ids)
+                        total_flushed += len(done_ids)
+                        batches_done += 1
+                    if delivered_n < len(seq_ids):
+                        # Подтверждённый префикс уже помечен sent; повтор начнётся с первой неподтверждённой записи
+                        await self._record_retry(seq_ids[delivered_n:], error="batch_delivery_failed")
                         delay = min(30.0, 0.5 * (2 ** min(self._consecutive_delivery_fails, 6)))
                         self._retry_backoff_until = time.monotonic() + delay
+                        if delivered_n and self._on_change:
+                            self._on_change(await self.stats())
                         break
 
-                    completed_at = utcnow_iso()
-                    rec = {
-                        "batch_id": batch_id,
-                        "started_at": started_at,
-                        "completed_at": completed_at,
-                        "items_count": len(seq_ids),
-                        "bytes_sent": bytes_sent,
-                        "frames_sent": frames_sent,
-                        "target": "SCADA / MQTT / Central",
-                        "status": "delivered",
-                    }
-                    await self._mark_sent(seq_ids, batch_id=batch_id, sent_at=completed_at, batch_record=rec)
-                    self._recent_batches.append(rec)
-                    self._last_batch_size = len(seq_ids)
-                    total_flushed += len(seq_ids)
-                    batches_done += 1
                     if self._on_change:
                         self._on_change(await self.stats())
                     # Межпачечная пауза настраивается (по умолчанию 0.0 — максимальная скорость досылки, DEF-19)

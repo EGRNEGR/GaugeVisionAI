@@ -35,6 +35,7 @@ from __future__ import annotations
 import bisect
 import math
 import time
+import warnings
 from collections import deque
 from dataclasses import dataclass, field
 from typing import Any
@@ -197,6 +198,63 @@ def _is_cancelled(cancel_event: Any | None) -> bool:
     return bool(checker()) if callable(checker) else bool(cancel_event)
 
 
+def _verify_ilp_solution(
+    items: list[IlpItem],
+    raw_x: Any,
+    *,
+    budget: float,
+    mand_ids: set[str],
+    missing_err: dict[str, str],
+    max_items: int | None,
+    min_grp: dict[str, int],
+    max_grp: dict[str, int],
+) -> tuple[list[int], list[str]]:
+    """Независимая пост-проверка бинарного решения HiGHS по определению всех ограничений."""
+    n = len(items)
+    try:
+        xr = [float(raw_x[i]) for i in range(n)]
+    except (TypeError, IndexError, KeyError, ValueError):
+        return [], ["некорректный вектор решения решателя"]
+    if len(raw_x) < n or any(not math.isfinite(v) for v in xr):
+        return [], ["нечисловые значения в векторе решения"]
+    violations: list[str] = []
+    if any(abs(v - round(v)) > 1e-6 or v < -1e-6 or v > 1.0 + 1e-6 for v in xr):
+        violations.append("решение решателя не является бинарным")
+    sel_idx = [i for i in range(n) if round(xr[i]) >= 1]
+    sel_ids = {items[i].item_id for i in sel_idx}
+    for m_id in sorted(mand_ids):
+        if m_id not in sel_ids:
+            violations.append(f"обязательная позиция «{m_id}» отсутствует в решении")
+    grp_cnt: dict[str, int] = {}
+    mut_cnt: dict[str, int] = {}
+    for i in sel_idx:
+        it = items[i]
+        if it.excluded or it.item_id in missing_err:
+            violations.append(f"недопустимая/исключённая позиция «{it.item_id}» выбрана")
+        grp_cnt[it.group] = grp_cnt.get(it.group, 0) + 1
+        if it.mutex_group:
+            mut_cnt[it.mutex_group] = mut_cnt.get(it.mutex_group, 0) + 1
+        for req in it.requires_ids:
+            if req != it.item_id and req not in sel_ids:
+                violations.append(f"«{it.item_id}» требует невыбранную позицию «{req}»")
+    for mg, cnt in mut_cnt.items():
+        if cnt > 1:
+            violations.append(f"взаимоисключающая группа «{mg}»: выбрано {cnt}")
+    if max_items is not None and len(sel_idx) > int(max_items):
+        violations.append(f"выбрано {len(sel_idx)} > max_items {max_items}")
+    for g, mn in min_grp.items():
+        if grp_cnt.get(g, 0) < mn:
+            violations.append(f"группа «{g}»: {grp_cnt.get(g, 0)} < min {mn}")
+    for g, mx in max_grp.items():
+        if grp_cnt.get(g, 0) > mx:
+            violations.append(f"группа «{g}»: {grp_cnt.get(g, 0)} > max {mx}")
+    if math.isfinite(budget):
+        tot_cost = math.fsum(float(items[i].cost) for i in sel_idx)
+        if tot_cost > float(budget) + 1e-9 * max(1.0, abs(float(budget))):
+            violations.append(f"стоимость {tot_cost:.9g} > бюджета {float(budget):.9g}")
+    return sel_idx, violations
+
+
 def _solve_with_highs(
     items: list[IlpItem],
     *,
@@ -348,17 +406,34 @@ def _solve_with_highs(
         else None
     )
 
-    res = _scipy_milp(
-        c=c_obj,
-        integrality=integrality,
-        bounds=_ScipyBounds(lb, ub),
-        constraints=constraints,
-        options={"time_limit": max(0.005, float(time_limit_s)), "mip_rel_gap": 0.0},
-    )
+    with warnings.catch_warnings():
+        warnings.filterwarnings("ignore", message="Unrecognized options detected.*", category=RuntimeWarning)
+        res = _scipy_milp(
+            c=c_obj,
+            integrality=integrality,
+            bounds=_ScipyBounds(lb, ub),
+            constraints=constraints,
+            options={
+                "time_limit": max(0.005, float(time_limit_s)),
+                "mip_rel_gap": 0.0,
+                "mip_feasibility_tolerance": 1e-9,
+                "primal_feasibility_tolerance": 1e-9,
+            },
+        )
     elapsed_ms = (time.perf_counter() - t0) * 1000.0
 
-    # res.status: 0=optimal, 1=iteration/time limit, 2=infeasible, 3=unbounded
-    if res.status == 2:
+    # res.status: 0=optimal, 1=iteration/time limit, 2=infeasible (или HiGHS Model error), 3=unbounded, 4=other/error
+    msg = str(getattr(res, "message", "") or "")
+    r_status = int(getattr(res, "status", 4))
+    if r_status == 2:
+        if "model error" in msg.lower():
+            return IlpSolution(
+                status="numerical_error",
+                solver_name="highs_milp",
+                solve_time_ms=elapsed_ms,
+                infeasibility_reason=msg or "Ошибка модели решателя HiGHS (Model error).",
+                has_feasible_solution=False,
+            )
         min_req: float | None = None
         deficit: float | None = None
         if compute_min_budget and math.isfinite(budget):
@@ -369,7 +444,7 @@ def _solve_with_highs(
                 max_per_group=max_per_group,
                 time_limit_s=min(0.5, float(time_limit_s)),
             )
-            if min_req is not None and min_req > budget + 1e-6:
+            if min_req is not None and min_req > budget + 1e-9 * max(1.0, abs(float(budget))):
                 deficit = min_req - budget
         reason = (
             f"Бюджет {_fmt_rub(budget)} ₽ недостаточен для выполнения обязательных ограничений "
@@ -387,26 +462,70 @@ def _solve_with_highs(
             has_feasible_solution=False,
         )
 
-    if res.x is None:
+    if r_status == 3:
         return IlpSolution(
-            status="time_limit",
+            status="unbounded",
             solver_name="highs_milp",
             solve_time_ms=elapsed_ms,
-            optimality_gap=1.0,
-            infeasibility_reason="Превышен лимит времени решателя до нахождения допустимого решения.",
+            infeasibility_reason=msg or "Целевая функция задачи не ограничена (HiGHS unbounded).",
             has_feasible_solution=False,
         )
 
-    sel_idx = [i for i in range(n) if float(res.x[i]) >= 0.5]
+    if r_status not in (0, 1):
+        return IlpSolution(
+            status="numerical_error",
+            solver_name="highs_milp",
+            solve_time_ms=elapsed_ms,
+            infeasibility_reason=msg or f"Ошибка решателя HiGHS (status={r_status}).",
+            has_feasible_solution=False,
+        )
+
+    if res.x is None:
+        if r_status == 1:
+            return IlpSolution(
+                status="time_limit",
+                solver_name="highs_milp",
+                solve_time_ms=elapsed_ms,
+                optimality_gap=1.0,
+                infeasibility_reason="Превышен лимит времени решателя до нахождения допустимого решения.",
+                has_feasible_solution=False,
+            )
+        return IlpSolution(
+            status="numerical_error",
+            solver_name="highs_milp",
+            solve_time_ms=elapsed_ms,
+            infeasibility_reason=msg or "Решатель HiGHS вернул status=0 без вектора решения.",
+            has_feasible_solution=False,
+        )
+
+    sel_idx, violations = _verify_ilp_solution(
+        items,
+        res.x,
+        budget=budget,
+        mand_ids=mand_ids,
+        missing_err=missing_err,
+        max_items=max_items,
+        min_grp=min_grp,
+        max_grp=max_grp,
+    )
+    if violations:
+        return IlpSolution(
+            status="numerical_error",
+            solver_name="highs_milp",
+            solve_time_ms=elapsed_ms,
+            infeasibility_reason="Решение HiGHS не прошло пост-проверку ограничений: " + "; ".join(violations[:5]),
+            has_feasible_solution=False,
+        )
+
     sel_ids = [items[i].item_id for i in sel_idx]
-    tot_cost = sum(float(items[i].cost) for i in sel_idx)
-    tot_util = sum(float(items[i].utility) for i in sel_idx)
+    tot_cost = math.fsum(float(items[i].cost) for i in sel_idx)
+    tot_util = math.fsum(float(items[i].utility) for i in sel_idx)
     dual_ub = -float(getattr(res, "mip_dual_bound", -tot_util))
     if not math.isfinite(dual_ub):
         dual_ub = tot_util
     dual_ub = max(tot_util, dual_ub)
 
-    if res.status == 0:
+    if r_status == 0:
         return IlpSolution(
             status="optimal",
             selected_ids=sel_ids,

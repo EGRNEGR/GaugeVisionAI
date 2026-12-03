@@ -68,7 +68,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\")))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[default]GaugeVision/System/DataStale}, \"ДАННЫЕ УСТАРЕЛИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\"))))",
               "name": "StatusLabel",
               "readOnly": true,
               "tagGroup": "Default",
@@ -114,7 +114,7 @@
             {
               "dataType": "Boolean",
               "executionMode": "EventDriven",
-              "expression": "!isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
+              "expression": "{[default]GaugeVision/System/DataStale} || !isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
               "historicalDeadband": 0.0,
               "historyEnabled": true,
               "historyMaxAge": 5,
@@ -158,7 +158,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0.000\") + \" МПа\"))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[default]GaugeVision/System/DataStale}, \"Данные устарели\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0.000\") + \" МПа\")))",
               "name": "DisplayValue",
               "readOnly": true,
               "tagGroup": "Default",
@@ -236,7 +236,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\")))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[default]GaugeVision/System/DataStale}, \"ДАННЫЕ УСТАРЕЛИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\"))))",
               "name": "StatusLabel",
               "readOnly": true,
               "tagGroup": "Default",
@@ -314,7 +314,7 @@
             {
               "dataType": "Boolean",
               "executionMode": "EventDriven",
-              "expression": "!isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
+              "expression": "{[default]GaugeVision/System/DataStale} || !isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
               "historicalDeadband": 0.0,
               "historyEnabled": true,
               "historyMaxAge": 5,
@@ -373,7 +373,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0\") + \" Па\"))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[default]GaugeVision/System/DataStale}, \"Данные устарели\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0\") + \" Па\")))",
               "name": "DisplayValue",
               "readOnly": true,
               "tagGroup": "Default",
@@ -449,7 +449,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0.0\") + \" °C\"))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[default]GaugeVision/System/DataStale}, \"Данные устарели\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0.0\") + \" °C\")))",
               "name": "DisplayValue",
               "readOnly": true,
               "tagGroup": "Default",
@@ -479,7 +479,7 @@
             {
               "dataType": "Boolean",
               "executionMode": "EventDriven",
-              "expression": "!isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
+              "expression": "{[default]GaugeVision/System/DataStale} || !isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
               "historicalDeadband": 0.0,
               "historyEnabled": true,
               "historyMaxAge": 5,
@@ -513,7 +513,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\")))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[default]GaugeVision/System/DataStale}, \"ДАННЫЕ УСТАРЕЛИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\"))))",
               "name": "StatusLabel",
               "readOnly": true,
               "tagGroup": "Default",
@@ -654,7 +654,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\")))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[default]GaugeVision/System/DataStale}, \"ДАННЫЕ УСТАРЕЛИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\"))))",
               "name": "StatusLabel",
               "readOnly": true,
               "tagGroup": "Default",
@@ -718,7 +718,7 @@
             {
               "dataType": "Boolean",
               "executionMode": "EventDriven",
-              "expression": "!isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
+              "expression": "{[default]GaugeVision/System/DataStale} || !isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
               "historicalDeadband": 0.0,
               "historyEnabled": true,
               "historyMaxAge": 5,
@@ -790,7 +790,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0.0\") + \" °C\"))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[default]GaugeVision/System/DataStale}, \"Данные устарели\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0.0\") + \" °C\")))",
               "name": "DisplayValue",
               "readOnly": true,
               "tagGroup": "Default",
@@ -833,7 +833,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0.00\") + \" кПа\"))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[default]GaugeVision/System/DataStale}, \"Данные устарели\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0.00\") + \" кПа\")))",
               "name": "DisplayValue",
               "readOnly": true,
               "tagGroup": "Default",
@@ -922,7 +922,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\")))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[default]GaugeVision/System/DataStale}, \"ДАННЫЕ УСТАРЕЛИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\"))))",
               "name": "StatusLabel",
               "readOnly": true,
               "tagGroup": "Default",
@@ -966,7 +966,7 @@
             {
               "dataType": "Boolean",
               "executionMode": "EventDriven",
-              "expression": "!isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
+              "expression": "{[default]GaugeVision/System/DataStale} || !isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
               "historicalDeadband": 0.0,
               "historyEnabled": true,
               "historyMaxAge": 5,
@@ -1078,7 +1078,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\")))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[default]GaugeVision/System/DataStale}, \"ДАННЫЕ УСТАРЕЛИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\"))))",
               "name": "StatusLabel",
               "readOnly": true,
               "tagGroup": "Default",
@@ -1140,7 +1140,7 @@
             {
               "dataType": "Boolean",
               "executionMode": "EventDriven",
-              "expression": "!isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
+              "expression": "{[default]GaugeVision/System/DataStale} || !isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
               "historicalDeadband": 0.0,
               "historyEnabled": true,
               "historyMaxAge": 5,
@@ -1209,7 +1209,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0.00\") + \" кВ\"))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[default]GaugeVision/System/DataStale}, \"Данные устарели\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0.00\") + \" кВ\")))",
               "name": "DisplayValue",
               "readOnly": true,
               "tagGroup": "Default",
@@ -1368,7 +1368,7 @@
             {
               "dataType": "Boolean",
               "executionMode": "EventDriven",
-              "expression": "!isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
+              "expression": "{[default]GaugeVision/System/DataStale} || !isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
               "historicalDeadband": 0.0,
               "historyEnabled": true,
               "historyMaxAge": 5,
@@ -1412,7 +1412,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\")))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[default]GaugeVision/System/DataStale}, \"ДАННЫЕ УСТАРЕЛИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\"))))",
               "name": "StatusLabel",
               "readOnly": true,
               "tagGroup": "Default",
@@ -1432,7 +1432,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0.0\") + \" кПа\"))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[default]GaugeVision/System/DataStale}, \"Данные устарели\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0.0\") + \" кПа\")))",
               "name": "DisplayValue",
               "readOnly": true,
               "tagGroup": "Default",
@@ -1456,7 +1456,7 @@
             {
               "dataType": "Boolean",
               "executionMode": "EventDriven",
-              "expression": "!isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
+              "expression": "{[default]GaugeVision/System/DataStale} || !isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
               "historicalDeadband": 0.0,
               "historyEnabled": true,
               "historyMaxAge": 5,
@@ -1490,7 +1490,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0\") + \" т/ч\"))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[default]GaugeVision/System/DataStale}, \"Данные устарели\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0\") + \" т/ч\")))",
               "name": "DisplayValue",
               "readOnly": true,
               "tagGroup": "Default",
@@ -1637,7 +1637,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\")))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[default]GaugeVision/System/DataStale}, \"ДАННЫЕ УСТАРЕЛИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\"))))",
               "name": "StatusLabel",
               "readOnly": true,
               "tagGroup": "Default",
@@ -1671,7 +1671,7 @@
             {
               "dataType": "Boolean",
               "executionMode": "EventDriven",
-              "expression": "!isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
+              "expression": "{[default]GaugeVision/System/DataStale} || !isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
               "historicalDeadband": 0.0,
               "historyEnabled": true,
               "historyMaxAge": 5,
@@ -1697,7 +1697,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\")))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[default]GaugeVision/System/DataStale}, \"ДАННЫЕ УСТАРЕЛИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\"))))",
               "name": "StatusLabel",
               "readOnly": true,
               "tagGroup": "Default",
@@ -1761,7 +1761,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0.00\") + \" МПа\"))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[default]GaugeVision/System/DataStale}, \"Данные устарели\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0.00\") + \" МПа\")))",
               "name": "DisplayValue",
               "readOnly": true,
               "tagGroup": "Default",
@@ -1878,7 +1878,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0.000\") + \" МПа\"))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[default]GaugeVision/System/DataStale}, \"Данные устарели\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0.000\") + \" МПа\")))",
               "name": "DisplayValue",
               "readOnly": true,
               "tagGroup": "Default",
@@ -1914,7 +1914,7 @@
             {
               "dataType": "Boolean",
               "executionMode": "EventDriven",
-              "expression": "!isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
+              "expression": "{[default]GaugeVision/System/DataStale} || !isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
               "historicalDeadband": 0.0,
               "historyEnabled": true,
               "historyMaxAge": 5,
@@ -1990,7 +1990,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\")))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[default]GaugeVision/System/DataStale}, \"ДАННЫЕ УСТАРЕЛИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\"))))",
               "name": "StatusLabel",
               "readOnly": true,
               "tagGroup": "Default",
@@ -2063,7 +2063,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\")))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[default]GaugeVision/System/DataStale}, \"ДАННЫЕ УСТАРЕЛИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\"))))",
               "name": "StatusLabel",
               "readOnly": true,
               "tagGroup": "Default",
@@ -2136,7 +2136,7 @@
             {
               "dataType": "Boolean",
               "executionMode": "EventDriven",
-              "expression": "!isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
+              "expression": "{[default]GaugeVision/System/DataStale} || !isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
               "historicalDeadband": 0.0,
               "historyEnabled": true,
               "historyMaxAge": 5,
@@ -2188,7 +2188,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0.00\") + \" кВ\"))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[default]GaugeVision/System/DataStale}, \"Данные устарели\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0.00\") + \" кВ\")))",
               "name": "DisplayValue",
               "readOnly": true,
               "tagGroup": "Default",
@@ -2322,7 +2322,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\")))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[default]GaugeVision/System/DataStale}, \"ДАННЫЕ УСТАРЕЛИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\"))))",
               "name": "StatusLabel",
               "readOnly": true,
               "tagGroup": "Default",
@@ -2367,7 +2367,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0\") + \" м³/ч\"))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[default]GaugeVision/System/DataStale}, \"Данные устарели\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0\") + \" м³/ч\")))",
               "name": "DisplayValue",
               "readOnly": true,
               "tagGroup": "Default",
@@ -2451,7 +2451,7 @@
             {
               "dataType": "Boolean",
               "executionMode": "EventDriven",
-              "expression": "!isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
+              "expression": "{[default]GaugeVision/System/DataStale} || !isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
               "historicalDeadband": 0.0,
               "historyEnabled": true,
               "historyMaxAge": 5,
@@ -2529,7 +2529,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0.00\") + \" кПа\"))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[default]GaugeVision/System/DataStale}, \"Данные устарели\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0.00\") + \" кПа\")))",
               "name": "DisplayValue",
               "readOnly": true,
               "tagGroup": "Default",
@@ -2574,7 +2574,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\")))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[default]GaugeVision/System/DataStale}, \"ДАННЫЕ УСТАРЕЛИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\"))))",
               "name": "StatusLabel",
               "readOnly": true,
               "tagGroup": "Default",
@@ -2610,7 +2610,7 @@
             {
               "dataType": "Boolean",
               "executionMode": "EventDriven",
-              "expression": "!isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
+              "expression": "{[default]GaugeVision/System/DataStale} || !isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
               "historicalDeadband": 0.0,
               "historyEnabled": true,
               "historyMaxAge": 5,
@@ -2756,7 +2756,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0.00\") + \" МПа\"))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[default]GaugeVision/System/DataStale}, \"Данные устарели\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0.00\") + \" МПа\")))",
               "name": "DisplayValue",
               "readOnly": true,
               "tagGroup": "Default",
@@ -2782,7 +2782,7 @@
             {
               "dataType": "Boolean",
               "executionMode": "EventDriven",
-              "expression": "!isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
+              "expression": "{[default]GaugeVision/System/DataStale} || !isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
               "historicalDeadband": 0.0,
               "historyEnabled": true,
               "historyMaxAge": 5,
@@ -2834,7 +2834,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\")))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[default]GaugeVision/System/DataStale}, \"ДАННЫЕ УСТАРЕЛИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\"))))",
               "name": "StatusLabel",
               "readOnly": true,
               "tagGroup": "Default",
@@ -2946,7 +2946,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0.00\") + \" МПа\"))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[default]GaugeVision/System/DataStale}, \"Данные устарели\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0.00\") + \" МПа\")))",
               "name": "DisplayValue",
               "readOnly": true,
               "tagGroup": "Default",
@@ -3040,7 +3040,7 @@
             {
               "dataType": "Boolean",
               "executionMode": "EventDriven",
-              "expression": "!isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
+              "expression": "{[default]GaugeVision/System/DataStale} || !isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
               "historicalDeadband": 0.0,
               "historyEnabled": true,
               "historyMaxAge": 5,
@@ -3056,7 +3056,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\")))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[default]GaugeVision/System/DataStale}, \"ДАННЫЕ УСТАРЕЛИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\"))))",
               "name": "StatusLabel",
               "readOnly": true,
               "tagGroup": "Default",
@@ -3088,7 +3088,7 @@
             {
               "dataType": "Boolean",
               "executionMode": "EventDriven",
-              "expression": "!isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
+              "expression": "{[default]GaugeVision/System/DataStale} || !isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
               "historicalDeadband": 0.0,
               "historyEnabled": true,
               "historyMaxAge": 5,
@@ -3177,7 +3177,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\")))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[default]GaugeVision/System/DataStale}, \"ДАННЫЕ УСТАРЕЛИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\"))))",
               "name": "StatusLabel",
               "readOnly": true,
               "tagGroup": "Default",
@@ -3215,7 +3215,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0\") + \" мм\"))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[default]GaugeVision/System/DataStale}, \"Данные устарели\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0\") + \" мм\")))",
               "name": "DisplayValue",
               "readOnly": true,
               "tagGroup": "Default",
@@ -3368,7 +3368,7 @@
             {
               "dataType": "Boolean",
               "executionMode": "EventDriven",
-              "expression": "!isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
+              "expression": "{[default]GaugeVision/System/DataStale} || !isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
               "historicalDeadband": 0.0,
               "historyEnabled": true,
               "historyMaxAge": 5,
@@ -3412,7 +3412,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\")))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[default]GaugeVision/System/DataStale}, \"ДАННЫЕ УСТАРЕЛИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\"))))",
               "name": "StatusLabel",
               "readOnly": true,
               "tagGroup": "Default",
@@ -3474,7 +3474,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0.0\") + \" °C\"))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[default]GaugeVision/System/DataStale}, \"Данные устарели\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0.0\") + \" °C\")))",
               "name": "DisplayValue",
               "readOnly": true,
               "tagGroup": "Default",
@@ -3508,7 +3508,7 @@
             {
               "dataType": "Boolean",
               "executionMode": "EventDriven",
-              "expression": "!isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
+              "expression": "{[default]GaugeVision/System/DataStale} || !isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
               "historicalDeadband": 0.0,
               "historyEnabled": true,
               "historyMaxAge": 5,
@@ -3570,7 +3570,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\")))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[default]GaugeVision/System/DataStale}, \"ДАННЫЕ УСТАРЕЛИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\"))))",
               "name": "StatusLabel",
               "readOnly": true,
               "tagGroup": "Default",
@@ -3580,7 +3580,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0.0\") + \" %\"))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[default]GaugeVision/System/DataStale}, \"Данные устарели\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0.0\") + \" %\")))",
               "name": "DisplayValue",
               "readOnly": true,
               "tagGroup": "Default",
@@ -3703,7 +3703,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0.0\") + \" °C\"))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[default]GaugeVision/System/DataStale}, \"Данные устарели\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0.0\") + \" °C\")))",
               "name": "DisplayValue",
               "readOnly": true,
               "tagGroup": "Default",
@@ -3721,7 +3721,7 @@
             {
               "dataType": "Boolean",
               "executionMode": "EventDriven",
-              "expression": "!isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
+              "expression": "{[default]GaugeVision/System/DataStale} || !isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
               "historicalDeadband": 0.0,
               "historyEnabled": true,
               "historyMaxAge": 5,
@@ -3790,7 +3790,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\")))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[default]GaugeVision/System/DataStale}, \"ДАННЫЕ УСТАРЕЛИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\"))))",
               "name": "StatusLabel",
               "readOnly": true,
               "tagGroup": "Default",
@@ -3972,7 +3972,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\")))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[default]GaugeVision/System/DataStale}, \"ДАННЫЕ УСТАРЕЛИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\"))))",
               "name": "StatusLabel",
               "readOnly": true,
               "tagGroup": "Default",
@@ -4043,7 +4043,7 @@
             {
               "dataType": "Boolean",
               "executionMode": "EventDriven",
-              "expression": "!isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
+              "expression": "{[default]GaugeVision/System/DataStale} || !isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
               "historicalDeadband": 0.0,
               "historyEnabled": true,
               "historyMaxAge": 5,
@@ -4087,7 +4087,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0.000\") + \" МПа\"))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[default]GaugeVision/System/DataStale}, \"Данные устарели\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0.000\") + \" МПа\")))",
               "name": "DisplayValue",
               "readOnly": true,
               "tagGroup": "Default",
@@ -4123,7 +4123,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0.0\") + \" МВт\"))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[default]GaugeVision/System/DataStale}, \"Данные устарели\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0.0\") + \" МВт\")))",
               "name": "DisplayValue",
               "readOnly": true,
               "tagGroup": "Default",
@@ -4278,7 +4278,7 @@
             {
               "dataType": "Boolean",
               "executionMode": "EventDriven",
-              "expression": "!isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
+              "expression": "{[default]GaugeVision/System/DataStale} || !isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
               "historicalDeadband": 0.0,
               "historyEnabled": true,
               "historyMaxAge": 5,
@@ -4294,7 +4294,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\")))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[default]GaugeVision/System/DataStale}, \"ДАННЫЕ УСТАРЕЛИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\"))))",
               "name": "StatusLabel",
               "readOnly": true,
               "tagGroup": "Default",
@@ -4371,7 +4371,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0\") + \" А\"))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[default]GaugeVision/System/DataStale}, \"Данные устарели\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0\") + \" А\")))",
               "name": "DisplayValue",
               "readOnly": true,
               "tagGroup": "Default",
@@ -4381,7 +4381,7 @@
             {
               "dataType": "Boolean",
               "executionMode": "EventDriven",
-              "expression": "!isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
+              "expression": "{[default]GaugeVision/System/DataStale} || !isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
               "historicalDeadband": 0.0,
               "historyEnabled": true,
               "historyMaxAge": 5,
@@ -4423,7 +4423,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\")))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[default]GaugeVision/System/DataStale}, \"ДАННЫЕ УСТАРЕЛИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\"))))",
               "name": "StatusLabel",
               "readOnly": true,
               "tagGroup": "Default",
@@ -4523,7 +4523,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\")))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[default]GaugeVision/System/DataStale}, \"ДАННЫЕ УСТАРЕЛИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\"))))",
               "name": "StatusLabel",
               "readOnly": true,
               "tagGroup": "Default",
@@ -4533,7 +4533,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0.00\") + \" МПа\"))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[default]GaugeVision/System/DataStale}, \"Данные устарели\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0.00\") + \" МПа\")))",
               "name": "DisplayValue",
               "readOnly": true,
               "tagGroup": "Default",
@@ -4643,7 +4643,7 @@
             {
               "dataType": "Boolean",
               "executionMode": "EventDriven",
-              "expression": "!isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
+              "expression": "{[default]GaugeVision/System/DataStale} || !isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
               "historicalDeadband": 0.0,
               "historyEnabled": true,
               "historyMaxAge": 5,
@@ -4790,7 +4790,7 @@
             {
               "dataType": "Boolean",
               "executionMode": "EventDriven",
-              "expression": "!isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
+              "expression": "{[default]GaugeVision/System/DataStale} || !isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
               "historicalDeadband": 0.0,
               "historyEnabled": true,
               "historyMaxAge": 5,
@@ -4816,7 +4816,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0.000\") + \" МПа\"))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[default]GaugeVision/System/DataStale}, \"Данные устарели\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0.000\") + \" МПа\")))",
               "name": "DisplayValue",
               "readOnly": true,
               "tagGroup": "Default",
@@ -4846,7 +4846,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\")))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[default]GaugeVision/System/DataStale}, \"ДАННЫЕ УСТАРЕЛИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\"))))",
               "name": "StatusLabel",
               "readOnly": true,
               "tagGroup": "Default",
@@ -5051,7 +5051,7 @@
             {
               "dataType": "Boolean",
               "executionMode": "EventDriven",
-              "expression": "!isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
+              "expression": "{[default]GaugeVision/System/DataStale} || !isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
               "historicalDeadband": 0.0,
               "historyEnabled": true,
               "historyMaxAge": 5,
@@ -5077,7 +5077,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\")))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[default]GaugeVision/System/DataStale}, \"ДАННЫЕ УСТАРЕЛИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\"))))",
               "name": "StatusLabel",
               "readOnly": true,
               "tagGroup": "Default",
@@ -5087,7 +5087,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0.0\") + \" °C\"))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[default]GaugeVision/System/DataStale}, \"Данные устарели\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0.0\") + \" °C\")))",
               "name": "DisplayValue",
               "readOnly": true,
               "tagGroup": "Default",
@@ -5204,7 +5204,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\")))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[default]GaugeVision/System/DataStale}, \"ДАННЫЕ УСТАРЕЛИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\"))))",
               "name": "StatusLabel",
               "readOnly": true,
               "tagGroup": "Default",
@@ -5251,7 +5251,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0.0\") + \" °C\"))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[default]GaugeVision/System/DataStale}, \"Данные устарели\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0.0\") + \" °C\")))",
               "name": "DisplayValue",
               "readOnly": true,
               "tagGroup": "Default",
@@ -5321,7 +5321,7 @@
             {
               "dataType": "Boolean",
               "executionMode": "EventDriven",
-              "expression": "!isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
+              "expression": "{[default]GaugeVision/System/DataStale} || !isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
               "historicalDeadband": 0.0,
               "historyEnabled": true,
               "historyMaxAge": 5,
@@ -5399,7 +5399,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0.00\") + \" МПа\"))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[default]GaugeVision/System/DataStale}, \"Данные устарели\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0.00\") + \" МПа\")))",
               "name": "DisplayValue",
               "readOnly": true,
               "tagGroup": "Default",
@@ -5460,7 +5460,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\")))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[default]GaugeVision/System/DataStale}, \"ДАННЫЕ УСТАРЕЛИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\"))))",
               "name": "StatusLabel",
               "readOnly": true,
               "tagGroup": "Default",
@@ -5480,7 +5480,7 @@
             {
               "dataType": "Boolean",
               "executionMode": "EventDriven",
-              "expression": "!isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
+              "expression": "{[default]GaugeVision/System/DataStale} || !isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
               "historicalDeadband": 0.0,
               "historyEnabled": true,
               "historyMaxAge": 5,
@@ -5638,7 +5638,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\")))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[default]GaugeVision/System/DataStale}, \"ДАННЫЕ УСТАРЕЛИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\"))))",
               "name": "StatusLabel",
               "readOnly": true,
               "tagGroup": "Default",
@@ -5676,7 +5676,7 @@
             {
               "dataType": "Boolean",
               "executionMode": "EventDriven",
-              "expression": "!isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
+              "expression": "{[default]GaugeVision/System/DataStale} || !isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
               "historicalDeadband": 0.0,
               "historyEnabled": true,
               "historyMaxAge": 5,
@@ -5727,7 +5727,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0.000\") + \" МПа\"))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[default]GaugeVision/System/DataStale}, \"Данные устарели\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0.000\") + \" МПа\")))",
               "name": "DisplayValue",
               "readOnly": true,
               "tagGroup": "Default",
@@ -5763,7 +5763,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\")))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[default]GaugeVision/System/DataStale}, \"ДАННЫЕ УСТАРЕЛИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\"))))",
               "name": "StatusLabel",
               "readOnly": true,
               "tagGroup": "Default",
@@ -5872,7 +5872,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0.00\") + \" МПа\"))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[default]GaugeVision/System/DataStale}, \"Данные устарели\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0.00\") + \" МПа\")))",
               "name": "DisplayValue",
               "readOnly": true,
               "tagGroup": "Default",
@@ -5900,7 +5900,7 @@
             {
               "dataType": "Boolean",
               "executionMode": "EventDriven",
-              "expression": "!isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
+              "expression": "{[default]GaugeVision/System/DataStale} || !isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
               "historicalDeadband": 0.0,
               "historyEnabled": true,
               "historyMaxAge": 5,
@@ -6004,7 +6004,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0.000\") + \" МПа\"))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[default]GaugeVision/System/DataStale}, \"Данные устарели\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0.000\") + \" МПа\")))",
               "name": "DisplayValue",
               "readOnly": true,
               "tagGroup": "Default",
@@ -6031,7 +6031,7 @@
             {
               "dataType": "Boolean",
               "executionMode": "EventDriven",
-              "expression": "!isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
+              "expression": "{[default]GaugeVision/System/DataStale} || !isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
               "historicalDeadband": 0.0,
               "historyEnabled": true,
               "historyMaxAge": 5,
@@ -6129,7 +6129,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\")))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[default]GaugeVision/System/DataStale}, \"ДАННЫЕ УСТАРЕЛИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\"))))",
               "name": "StatusLabel",
               "readOnly": true,
               "tagGroup": "Default",
@@ -6225,7 +6225,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\")))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[default]GaugeVision/System/DataStale}, \"ДАННЫЕ УСТАРЕЛИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\"))))",
               "name": "StatusLabel",
               "readOnly": true,
               "tagGroup": "Default",
@@ -6235,7 +6235,7 @@
             {
               "dataType": "Boolean",
               "executionMode": "EventDriven",
-              "expression": "!isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
+              "expression": "{[default]GaugeVision/System/DataStale} || !isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
               "historicalDeadband": 0.0,
               "historyEnabled": true,
               "historyMaxAge": 5,
@@ -6299,7 +6299,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0.0\") + \" МВт\"))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[default]GaugeVision/System/DataStale}, \"Данные устарели\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0.0\") + \" МВт\")))",
               "name": "DisplayValue",
               "readOnly": true,
               "tagGroup": "Default",
@@ -6461,7 +6461,7 @@
             {
               "dataType": "Boolean",
               "executionMode": "EventDriven",
-              "expression": "!isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
+              "expression": "{[default]GaugeVision/System/DataStale} || !isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
               "historicalDeadband": 0.0,
               "historyEnabled": true,
               "historyMaxAge": 5,
@@ -6521,7 +6521,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0.000\") + \" МПа\"))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[default]GaugeVision/System/DataStale}, \"Данные устарели\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0.000\") + \" МПа\")))",
               "name": "DisplayValue",
               "readOnly": true,
               "tagGroup": "Default",
@@ -6539,7 +6539,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\")))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[default]GaugeVision/System/DataStale}, \"ДАННЫЕ УСТАРЕЛИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\"))))",
               "name": "StatusLabel",
               "readOnly": true,
               "tagGroup": "Default",
@@ -6583,7 +6583,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0.00\") + \" МПа\"))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[default]GaugeVision/System/DataStale}, \"Данные устарели\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0.00\") + \" МПа\")))",
               "name": "DisplayValue",
               "readOnly": true,
               "tagGroup": "Default",
@@ -6708,7 +6708,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\")))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[default]GaugeVision/System/DataStale}, \"ДАННЫЕ УСТАРЕЛИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\"))))",
               "name": "StatusLabel",
               "readOnly": true,
               "tagGroup": "Default",
@@ -6746,7 +6746,7 @@
             {
               "dataType": "Boolean",
               "executionMode": "EventDriven",
-              "expression": "!isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
+              "expression": "{[default]GaugeVision/System/DataStale} || !isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
               "historicalDeadband": 0.0,
               "historyEnabled": true,
               "historyMaxAge": 5,
@@ -6788,7 +6788,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0\") + \" м³/ч\"))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[default]GaugeVision/System/DataStale}, \"Данные устарели\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0\") + \" м³/ч\")))",
               "name": "DisplayValue",
               "readOnly": true,
               "tagGroup": "Default",
@@ -6863,7 +6863,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\")))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[default]GaugeVision/System/DataStale}, \"ДАННЫЕ УСТАРЕЛИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\"))))",
               "name": "StatusLabel",
               "readOnly": true,
               "tagGroup": "Default",
@@ -6953,7 +6953,7 @@
             {
               "dataType": "Boolean",
               "executionMode": "EventDriven",
-              "expression": "!isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
+              "expression": "{[default]GaugeVision/System/DataStale} || !isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
               "historicalDeadband": 0.0,
               "historyEnabled": true,
               "historyMaxAge": 5,
@@ -7062,7 +7062,7 @@
             {
               "dataType": "Boolean",
               "executionMode": "EventDriven",
-              "expression": "!isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
+              "expression": "{[default]GaugeVision/System/DataStale} || !isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
               "historicalDeadband": 0.0,
               "historyEnabled": true,
               "historyMaxAge": 5,
@@ -7106,7 +7106,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\")))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[default]GaugeVision/System/DataStale}, \"ДАННЫЕ УСТАРЕЛИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\"))))",
               "name": "StatusLabel",
               "readOnly": true,
               "tagGroup": "Default",
@@ -7154,7 +7154,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0\") + \" т/ч\"))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[default]GaugeVision/System/DataStale}, \"Данные устарели\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0\") + \" т/ч\")))",
               "name": "DisplayValue",
               "readOnly": true,
               "tagGroup": "Default",
@@ -7251,7 +7251,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0.0\") + \" °C\"))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"Нет связи\", if({[default]GaugeVision/System/DataStale}, \"Данные устарели\", if({[.]IsNoData}, \"Нет данных\", numberFormat({[.]Value}, \"0.0\") + \" °C\")))",
               "name": "DisplayValue",
               "readOnly": true,
               "tagGroup": "Default",
@@ -7333,7 +7333,7 @@
             {
               "dataType": "Boolean",
               "executionMode": "EventDriven",
-              "expression": "!isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
+              "expression": "{[default]GaugeVision/System/DataStale} || !isGood({[.]Value}) || isNull({[.]Value}) || ({[.]Value} !\u003d {[.]Value}) || ({[.]Status} \u003d 3)",
               "historicalDeadband": 0.0,
               "historyEnabled": true,
               "historyMaxAge": 5,
@@ -7359,7 +7359,7 @@
             {
               "dataType": "String",
               "executionMode": "EventDriven",
-              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\")))",
+              "expression": "if(!{[default]GaugeVision/System/LinkConnected}, \"НЕТ СВЯЗИ\", if({[default]GaugeVision/System/DataStale}, \"ДАННЫЕ УСТАРЕЛИ\", if({[.]IsNoData}, \"НЕТ ДАННЫХ\", switch({[.]Status}, 0, 1, 2, 3, \"НОРМА\", \"ПРЕДУПР.\", \"АВАРИЯ\", \"НЕТ ДАННЫХ\", \"НЕТ ДАННЫХ\"))))",
               "name": "StatusLabel",
               "readOnly": true,
               "tagGroup": "Default",

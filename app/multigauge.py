@@ -32,7 +32,27 @@ TRACK_STATES = ("locked", "reacquired", "coasting", "predicted", "ambiguous", "l
 # состояния, в которых ROI прибора подтверждён текущим или недавним кадром
 _CONFIRMED = ("locked", "reacquired", "manual")
 
-_POOL = ThreadPoolExecutor(max_workers=config.MG_WORKERS, thread_name_prefix="mg-roi")
+_POOL_LOCK = threading.Lock()
+_POOL: ThreadPoolExecutor | None = ThreadPoolExecutor(max_workers=config.MG_WORKERS, thread_name_prefix="mg-roi")
+
+
+def get_pool() -> ThreadPoolExecutor:
+    """Возвращает пул потоков обработки ROI, безопасно пересоздавая его при необходимости."""
+    global _POOL
+    with _POOL_LOCK:
+        if _POOL is None or getattr(_POOL, "_shutdown", False):
+            _POOL = ThreadPoolExecutor(max_workers=config.MG_WORKERS, thread_name_prefix="mg-roi")
+        return _POOL
+
+
+def shutdown_pool(*, wait: bool = False, cancel_futures: bool = True) -> None:
+    """Останавливает общий пул потоков Multi-Gauge; следующий get_pool() создаст новый."""
+    global _POOL
+    with _POOL_LOCK:
+        pool = _POOL
+        _POOL = None
+    if pool is not None:
+        pool.shutdown(wait=wait, cancel_futures=cancel_futures)
 
 
 # ---------------------------------------------------------------------------
@@ -51,7 +71,8 @@ def _refine_in_box(frame_bgr: np.ndarray, box: tuple[int, int, int, int]) -> Dia
     x1, y1 = min(ww, int(x + w + pad)), min(hh, int(y + h + pad))
     crop = frame_bgr[y0:y1, x0:x1]
     if crop.size and min(crop.shape[:2]) >= 40:
-        cv_roi = vision._find_dial_opencv(crop)
+        # Рамка подтверждённого кандидата получит фиксированный score=0.97.
+        cv_roi = vision._find_dial_opencv(crop, confirm_ellipse=False)
         if cv_roi is not None:
             gx, gy = cv_roi.center[0] + x0, cv_roi.center[1] + y0
             major = max(cv_roi.axes)
@@ -505,6 +526,7 @@ class MultiGaugeProcessor:
             tracks = self.tracker.update(frame.shape, dets)
             by_id = {i["id"]: i for i in instruments if i["id"] in self.pipelines}
             jobs = {}
+            pool = get_pool()
             for iid, inst in by_id.items():
                 tr = tracks.get(iid) or TrackState()
                 pipe = self.pipelines[iid]
@@ -512,9 +534,9 @@ class MultiGaugeProcessor:
                     reason = "track_ambiguous" if tr.state == "ambiguous" else "track_lost"
                     res.readings[iid] = _track_reading(pipe, reason, tr)
                     continue
-                jobs[iid] = _POOL.submit(pipe.process, frame, inst.get("calibration") or {},
-                                         inst.get("thresholds") or {}, inst.get("unit") or "",
-                                         False, tr.roi)
+                jobs[iid] = pool.submit(pipe.process, frame, inst.get("calibration") or {},
+                                        inst.get("thresholds") or {}, inst.get("unit") or "",
+                                        False, tr.roi)
             for iid, fut in jobs.items():
                 r = fut.result()
                 r.dial_source = f"track/{tracks[iid].roi.source}" if tracks[iid].roi is not None else r.dial_source

@@ -321,6 +321,8 @@ class MultiGaugeServiceMixin:
             mp.pipelines[inst_id].reset()
             if "roi" in patch:
                 mp.request_redetect()
+        if scale_changed or unit_changed:
+            self._invalidate_instrument_series(inst_id)  # MATH-FIX-01 (P-02): ряд прежней шкалы не продолжается
         prev_last = self.last.get(inst_id)
         if prev_last and (scale_changed or unit_changed):
             prev_last.update(value=None, raw_value=None, valid=False, level=None, awaiting_post_cal=True)

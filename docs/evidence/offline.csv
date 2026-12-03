@@ -1,0 +1,5 @@
+protocol,arm,n,wall_s,hough_calls,hough_wall_s,cpu_s,peak_rss_mib,source
+CV-PERF-01,base,315,124.96848809999938,315,64.64609380000184,205.65625,952.32421875,final-baseline-primary-metrics.json
+CV-PERF-01,optimized,315,88.20745180000085,169,37.343824500017945,149.640625,934.20703125,final-candidate-primary-metrics.json
+integration_C2,base,315,120.36613979999674,315,65.34048980007356,200.640625,954.71484375,replay_v31_metrics.json
+integration_C2,optimized,315,85.37928870000178,169,36.9886739999929,147.609375,940.046875,replay_candidate_metrics.json

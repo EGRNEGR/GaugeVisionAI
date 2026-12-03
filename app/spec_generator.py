@@ -187,6 +187,15 @@ def _fmt_num(val: float | None, decimals: int = 2) -> str:
     return f"{f:.{decimals}f}".replace(".", ",").replace("-", "−")
 
 
+def _solver_status_gap(opt: dict[str, Any]) -> tuple[str, float | None]:
+    """Фактические статус и gap решателя результата оптимизации. У многопериодного плана (и сохранённых планов
+    прежнего формата) блока `solver` нет — берутся поля верхнего уровня; «optimal» по умолчанию не подставляется."""
+    solver = opt.get("solver") or {}
+    status = str(solver.get("status") or opt.get("status") or "unknown")
+    gap = solver["optimality_gap"] if solver.get("optimality_gap") is not None else opt.get("optimality_gap")
+    return status, gap
+
+
 def _fmt_thr_range(thr: dict[str, Any], decimals: int = 2) -> str:
     parts = []
     for k, lbl in (("ll_alert", "LL"), ("l_warn", "L"), ("h_warn", "H"), ("hh_alert", "HH")):
@@ -342,7 +351,7 @@ async def generate_spec_bundle(
     plant_name = (req.get("plant_name") or config.PLANT_NAME).strip()
     branch_name = (req.get("branch_name") or config.PLANT_BRANCH).strip()
     workshop = (req.get("workshop") or ("Котлотурбинный цех (КТЦ)" if group_filter == "all" else group_filter)).strip()
-    customer = (req.get("customer") or "ПАО «Интер РАО»").strip()
+    customer = (req.get("customer") or "Демонстрационная организация").strip()
     contractor = (req.get("contractor") or "Служба КИПиА, АСУ ТП и видеоаналитики GaugeVision AI").strip()
 
     now_dt = now_utc or _dt.datetime.now(_dt.timezone.utc)
@@ -378,7 +387,7 @@ async def generate_spec_bundle(
         if cid not in scoped_ids:
             continue
         ev_ts = _parse_iso(ev.get("ts"))
-        if ev_ts is not None and (ev_ts < window_start_ts or ev_ts > window_end_ts + 60.0):
+        if ev_ts is not None and (ev_ts < window_start_ts or ev_ts > window_end_ts):
             continue
         period_events.append(ev)
         events_by_inst.setdefault(str(cid), []).append(ev)
@@ -749,6 +758,7 @@ async def generate_spec_bundle(
     if optimization_result and optimization_result.get("status") in ("optimal", "time_limit"):
         osumm = optimization_result.get("summary") or {}
         ogreedy = optimization_result.get("greedy_comparison") or {}
+        o_status, o_gap = _solver_status_gap(optimization_result)
         md_lines += [
             "",
             "### 5.2. Математическая оптимизация бюджета модернизации (0-1 ILP)",
@@ -757,10 +767,11 @@ async def generate_spec_bundle(
             f"- **Лимит бюджета:** {int(optimization_result.get('budget_rub') or 0) / 1000:.1f} тыс. ₽ "
             f"(использовано {int(osumm.get('total_capex_rub') or 0) / 1000:.1f} тыс. ₽, "
             f"остаток {int(osumm.get('remaining_budget_rub') or 0) / 1000:.1f} тыс. ₽)",
-            f"- **Оптимальный портфель:** {osumm.get('selected_count', 0)} из {osumm.get('candidates_total', 0)} "
+            f"- **{'Оптимальный портфель' if o_status == 'optimal' else 'Портфель (оптимальность не доказана)'}:** "
+            f"{osumm.get('selected_count', 0)} из {osumm.get('candidates_total', 0)} "
             f"кандидатов (покрытие технологического риска: {_fmt_num(osumm.get('risk_coverage_pct'), 1)}%, "
-            f"статус решателя: `{(optimization_result.get('solver') or {}).get('status', 'optimal')}`, "
-            f"gap = {_fmt_num((optimization_result.get('solver') or {}).get('optimality_gap', 0.0), 4)})",
+            f"статус решателя: `{o_status}`, "
+            f"gap = {_fmt_num(o_gap, 4)})",
         ]
         if ogreedy:
             md_lines.append(
@@ -990,7 +1001,7 @@ def render_spec_docx(bundle: dict[str, Any]) -> bytes:
             ["Целевая функция", str(opt.get("objective_label") or opt.get("objective"))],
             ["Бюджет / использовано CAPEX", f"{int(opt.get('budget_rub') or 0)/1000:.1f} тыс. ₽ / {int(osumm.get('total_capex_rub') or 0)/1000:.1f} тыс. ₽ ({_fmt_num(osumm.get('budget_utilization_pct'), 1)}%)"],
             ["Выбрано позиций / покрытие риска", f"{osumm.get('selected_count', 0)} из {osumm.get('candidates_total', 0)} / {_fmt_num(osumm.get('risk_coverage_pct'), 1)}%"],
-            ["Статус решателя / gap", f"{(opt.get('solver') or {}).get('status', 'optimal')} / {_fmt_num((opt.get('solver') or {}).get('optimality_gap', 0.0), 4)}"],
+            ["Статус решателя / gap", "{} / {}".format(_solver_status_gap(opt)[0], _fmt_num(_solver_status_gap(opt)[1], 4))],
         ]
         doc.add_table(opt_rows, col_widths_dxa=[3600, 5600], font_half_pt=16)
 

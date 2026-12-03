@@ -1,0 +1,10 @@
+flowchart LR
+  n0["Событие<br/>event_uuid"]
+  n1["Очередь SQLite<br/>pending"]
+  n2["Отправка MQTT<br/>PUBLISH QoS 1"]
+  n3["PUBACK<br/>отметка отправки"]
+  n4["Сбой доставки<br/>повтор из очереди"]
+  n0 --> n1
+  n1 --> n2
+  n2 --> n3
+  n2 --> n4

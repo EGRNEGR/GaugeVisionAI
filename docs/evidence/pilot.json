@@ -1,0 +1,152 @@
+{
+  "schema": "gv.public_pilot/1",
+  "candidate": {
+    "commit_sha": "63063dee739aff880374ff384a55d7cb4c99080c",
+    "code_sha_integrated": "87d6749e1ca1089c139d3ad61abc24660d232797",
+    "base_candidate_sha": "8c1b31b118810a9ab2ee61104d15952524cc6382",
+    "baseline_31_sha": "142f540708376b8cb586de1276f12c86dfc5f459"
+  },
+  "environment_versions": {
+    "python": "3.12.9",
+    "torch": "2.15.0+cpu",
+    "torchvision": "0.29.2+cpu",
+    "opencv": "5.0.0",
+    "ultralytics": "8.4.183",
+    "fastapi": "0.163.2",
+    "pydantic": "2.14.1",
+    "aiosqlite": "0.22.1",
+    "pip_check_rc": 0
+  },
+  "verification_results": {
+    "full_pytest_on_63063de": {
+      "passed": 382,
+      "skipped": 3,
+      "failed": 0,
+      "subtests_passed": 22,
+      "warnings": 26,
+      "duration_s": 121.47,
+      "rc": 0,
+      "skips_reason": [
+        "POSIX key permissions on Windows (1)",
+        "unprivileged Windows symlinks (2)"
+      ]
+    },
+    "authz_matrix_on_63063de": {
+      "routes": 87,
+      "app_routes": 87,
+      "unexpected_public": 0,
+      "unclassified": 0,
+      "docs_exposed": 0,
+      "rc": 0
+    },
+    "diagnose_env_on_63063de": {
+      "edge_profile": {
+        "OK": 14,
+        "WARN": 2,
+        "ERROR": 0,
+        "rc": 0
+      },
+      "negative_vision_typ_error_rc": 1,
+      "negative_cidr_exclusive_empty_rc": 1
+    },
+    "acceptance_runner_on_87d6749": {
+      "PASS": 55,
+      "PARTIAL": 2,
+      "BLOCKED": 7,
+      "FAIL": 0,
+      "rc": 0,
+      "note": "Between 87d6749 and 63063de only .md and .env files changed (0 Python changes)"
+    },
+    "independent_re_audit_on_87d6749": {
+      "math_independent_auditor": {
+        "targeted_pytest": "75 passed, 0 failed (12.24s)",
+        "brute_force_milp_oracle": "288/288 matched across 16 combinations (N<=5, T<=3)",
+        "verdict": "PASS"
+      },
+      "eng_security_auditor": {
+        "targeted_pytest": "200 passed, 3 skipped, 20 subtests (71.73s)",
+        "authz_matrix": "87/87 routes, 0 exposed docs",
+        "verdict": "PASS"
+      },
+      "cv_perf_auditor": {
+        "targeted_pytest": "47 passed, 0 failed (15.95s)",
+        "cvp06_fpa_crosscheck": "34/34 rows and 274/274 cells matched raw JSONs; 57 bg_cpu entries matched INDEX.txt",
+        "verdict": "PASS"
+      }
+    },
+    "conservative_soak_60m_on_63063de": {
+      "profile": "precision",
+      "device": "cpu",
+      "cameras_count": 3,
+      "gauges_count": 20,
+      "duration_min": 60.02,
+      "duration_s": 3601.3,
+      "samples_n": 345,
+      "unique_readings_count": 6820,
+      "reading_age_s": {
+        "p50": 0.4,
+        "p95": 1.04,
+        "max": 31.93,
+        "count": 6897
+      },
+      "quality_status_counts": {
+        "awaiting_reading": 4,
+        "no_fresh_data": 76,
+        "valid": 6820
+      },
+      "stale_returned_as_live_count": 0,
+      "mqtt_sent": 14900,
+      "mqtt_puback": 14900,
+      "mqtt_unique_received": 14900,
+      "mqtt_missing": 0,
+      "mqtt_duplicates": 0,
+      "broker_outages": 6,
+      "sf_peak_pending": 473,
+      "sf_end_pending": 0,
+      "modbus_tcp_ok": 345,
+      "modbus_tcp_errors": 0,
+      "health_api_ok": 3550,
+      "health_api_errors": 0,
+      "predictive_api_ok": 115,
+      "optimizer_api_ok": 11,
+      "specs_docx_api_ok": 11,
+      "server_errors": 0,
+      "server_tracebacks": 0,
+      "cpu_pct": {
+        "p50": 56.45,
+        "p95": 63.76,
+        "max": 65.49
+      },
+      "rss_mb": {
+        "start": 861.9,
+        "peak": 968.8,
+        "end": 787.2
+      },
+      "db_kb": {
+        "start": 2759.9,
+        "end": 34914.6
+      },
+      "loop_lag_ms": {
+        "p95_median": 21.0,
+        "p95_max": 23.7,
+        "abs_max": 502.5
+      },
+      "auditor_sanity_verdict": "PASS"
+    },
+    "rtsp_app_recovery_on_63063de": {
+      "pass": true,
+      "cycles_observed": 1,
+      "windows_outside_observation": 1,
+      "detected_after_off_s": 0.75,
+      "stale_presented_as_current": 0,
+      "frames_resumed_after_on_s": 3.79,
+      "all_instruments_fresh_after_on_s": 3.79
+    }
+  },
+  "hardware": {
+    "cpu": "Intel Core Ultra 7 255H",
+    "logical_cpus": 16,
+    "platform": "Windows 11",
+    "device": "cpu"
+  }
+}

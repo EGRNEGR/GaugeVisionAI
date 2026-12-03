@@ -1,0 +1,75 @@
+{
+    "candidate":  "63063dee739aff880374ff384a55d7cb4c99080c",
+    "release_version":  "4.0.0",
+    "candidate_internal_version":  "1.0.0",
+    "source":  "Реальный пульт, профиль Demo, синтетические данные, WSS, Legacy CV на CPU.",
+    "viewport":  {
+                     "width":  1920,
+                     "height":  1080
+                 },
+    "screenshots":  [
+                        {
+                            "file":  "01-monitoring.png",
+                            "title":  "Мониторинг",
+                            "description":  "36 позиций, состояния приборов, уставки и сводка станции.",
+                            "route":  "Мониторинг",
+                            "width":  1920,
+                            "height":  1080,
+                            "bytes":  363025
+                        },
+                        {
+                            "file":  "02-recognition.png",
+                            "title":  "Распознавание МТП-160",
+                            "description":  "Отсчёт и CV-разметка явно обозначенного синтетического кадра.",
+                            "route":  "Мониторинг / Камера К1-Р01",
+                            "width":  1920,
+                            "height":  1080,
+                            "bytes":  210721
+                        },
+                        {
+                            "file":  "03-history.png",
+                            "title":  "История измерений",
+                            "description":  "Тренд, сохранённые отсчёты и выгрузка CSV стендового прогона.",
+                            "route":  "История",
+                            "width":  1920,
+                            "height":  1080,
+                            "bytes":  224363
+                        },
+                        {
+                            "file":  "04-optimization.png",
+                            "title":  "Бюджетный оптимизатор",
+                            "description":  "Портфель модернизации при бюджете 800 000 ₽ и кривая покрытия риска.",
+                            "route":  "Диспетчеризация и ТЗ / Оптимизатор",
+                            "width":  1792,
+                            "height":  594,
+                            "bytes":  157044
+                        },
+                        {
+                            "file":  "05-architecture.png",
+                            "title":  "Видеоаналитика",
+                            "description":  "Топология Edge, буфер Store-and-Forward и три стендовых видеоканала.",
+                            "route":  "Видеоаналитика",
+                            "width":  1920,
+                            "height":  1080,
+                            "bytes":  363297
+                        },
+                        {
+                            "file":  "06-dispatch.png",
+                            "title":  "Диспетчеризация",
+                            "description":  "Health Score, динамика параметра и приоритеты диспетчера.",
+                            "route":  "Диспетчеризация и ТЗ",
+                            "width":  1920,
+                            "height":  1080,
+                            "bytes":  352577
+                        },
+                        {
+                            "file":  "07-events.png",
+                            "title":  "Журнал событий",
+                            "description":  "Активные отклонения, хронология и синтетические стоп-кадры.",
+                            "route":  "События",
+                            "width":  1920,
+                            "height":  1080,
+                            "bytes":  297288
+                        }
+                    ]
+}

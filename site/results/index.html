@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#161a1c">
+  <meta name="description" content="Инженерные результаты GaugeVision AI 4.0, лабораторные испытания, исторические сравнения и границы пилота.">
+  <title>Инженерные результаты — GaugeVision AI 4.0</title>
+  <link rel="stylesheet" href="assets/fonts.css">
+  <link rel="stylesheet" href="results.css">
+  <script defer src="assets/results-data.js"></script>
+  <script defer src="results.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">К результатам</a>
+<header><div class="wrap head"><a class="brand" href="../v6/index.html"><svg viewBox="0 0 34 32" width="32" height="32" aria-hidden="true"><path d="M3 25a14 14 0 1 1 28 0M17 18l8-8" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="17" cy="18" r="2" fill="currentColor"/></svg>GaugeVision AI</a><span class="head-sub">Инженерные результаты</span><a href="#downloads" class="head-link">Скачать данные <span aria-hidden="true">↓</span></a></div></header>
+<main id="main" class="wrap">
+<section class="hero" aria-labelledby="hero-title">
+  <div><h1 id="hero-title">Испытания<br>GaugeVision <span>4.0</span></h1>
+    <p class="lead">Инженерная версия подготовлена к объектовым испытаниям. Начальный пилот рассчитан на 1–4 камеры и 4–8 приборов с профилем <code>precision</code> на CPU.</p>
+    <p class="stamp"><span class="dot"></span> Кандидат <code id="candidate"></code><span> / </span><time datetime="2026-12-02">2 декабря 2026</time></p>
+  </div>
+  <figure class="hero-image"><a href="#gallery"><img id="hero-image" src="assets/gallery/02-recognition.png" alt="Вкладка распознавания с изображением приборов на стендовом кадре"></a><figcaption>Распознавание синтетического кадра <a href="#gallery">В галерею →</a></figcaption></figure>
+</section>
+<nav class="rail" aria-label="Разделы результатов"><a href="#acceptance">Приёмка</a><a href="#performance">Производительность</a><a href="#history">Версии</a><a href="#issues">Замечания</a><a href="#figures">Графики</a><a href="#architecture">Схемы</a><a href="#gallery">Галерея</a></nav>
+<noscript><p>Для фильтров включите JavaScript. <a href="assets/data/pilot.json">Манифест кандидата</a> и <a href="assets/data/acceptance.csv">реестр приёмки</a> доступны напрямую.</p></noscript>
+<section id="acceptance">
+  <div class="section-top"><div><h2>Приёмка кандидата</h2><p>Результаты раннера на ревизии <code id="code-sha"></code>. Следующий этап — испытания Т1–Т9 на оборудовании объекта.</p></div><a href="assets/data/acceptance.csv" download>Реестр CSV ↓</a></div>
+  <div class="accept-summary"><div class="headline"><strong id="pass-count"></strong><small>требований прошли проверку</small></div><div><div id="accept-band" class="band"></div><div id="accept-key" class="legend"></div></div></div>
+  <details><summary>Посмотреть требования по домену и статусу</summary><div class="controls"><label>Домен<select id="accept-area"></select></label><label>Статус<select id="accept-status"></select></label></div><p id="accept-total" class="note" aria-live="polite"></p><div id="accept-table"></div></details>
+  <div class="section-top sub"><div><h3>Часовой прогон</h3><p id="soak-intro"></p></div><a href="assets/data/soak_samples.csv" download>Временной ряд CSV ↓</a></div>
+  <dl class="facts" id="soak-facts"></dl>
+  <p class="note" id="soak-note"></p>
+</section>
+<section id="performance">
+  <div class="section-top"><div><h2>Нагрузка на CPU</h2><p>Измерения исследовательских конфигураций на одном стенде. Профили на 16 и 32 камеры относятся к экспериментальной серии.</p></div><a href="assets/data/perf_runs.csv" download>Прогоны CSV ↓</a></div>
+  <div class="controls"><label>Камеры<select id="cameras"></select></label><label>Прогрев<select id="warmup"></select></label><label>Метрика<select id="metric"></select></label><label>Представление<select id="units"><option value="absolute">Абсолютное</option><option value="relative">Относительно 3.1</option></select></label></div>
+  <div class="plot-frame"><h3 id="perf-title"></h3><div id="perf-bars"></div><p class="note" id="perf-note" aria-live="polite"></p></div>
+  <details><summary>Числа, определения и знаменатели</summary><p id="perf-method"></p><div id="perf-table"></div></details>
+</section>
+<section id="history">
+  <div class="section-top"><div><h2>Версии и испытания</h2><p>Каждому результату соответствует конкретная ревизия, набор данных или серия прогонов.</p></div><a href="assets/data/pytest.csv" download>История pytest ↓</a></div>
+  <div class="controls"><label>Версия<select id="version"></select></label></div>
+  <div id="version-history" class="version-panel" aria-live="polite"></div>
+  <details><summary>Ревизии и объём набора pytest</summary><div id="test-history"></div></details>
+</section>
+<section id="issues">
+  <div class="section-top"><div><h2>Замечания аудита</h2><p>Способ закрытия отличает исправление в коде от ограничения профиля, изменения документации или переноса проверки на объект.</p></div><a href="assets/data/defects.csv" download>Реестр CSV ↓</a></div>
+  <div class="controls"><label>Направление<select id="issue-domain"></select></label><label>Приоритет<select id="severity"></select></label><label>Решение<select id="resolution"></select></label></div><p id="issue-total" class="note" aria-live="polite"></p><div id="issue-table"></div>
+</section>
+<section id="figures"><div class="section-top"><div><h2>Графики испытаний</h2><p>Каждый график можно открыть в полном масштабе или скачать для отчёта.</p></div></div>
+<div class="controls"><label>Серия<select id="figure-select"></select></label></div><figure class="export"><a id="figure-open"><img id="figure-img" alt=""></a><figcaption><span id="figure-caption"></span><a id="figure-download" download>Скачать SVG ↓</a></figcaption></figure></section>
+<section id="architecture"><div class="section-top"><div><h2>Архитектура системы</h2><p>Путь показания, сценарии обработки и интерфейсы узла. В каждой схеме указаны модули исходного кода.</p></div></div>
+<div class="controls"><label>Контур<select id="diagram-select"></select></label></div><figure class="export"><a id="diagram-open"><img id="diagram-img" alt=""></a><figcaption><span id="diagram-caption"></span><span><a id="diagram-source" download>Mermaid ↓</a> &nbsp; <a id="diagram-download" download>SVG ↓</a></span></figcaption></figure></section>
+<section id="gallery"><div class="section-top"><div><h2>Интерфейс на стенде</h2><p>Снимки работающего приложения кандидата на демонстрационных данных. Откройте снимок, чтобы рассмотреть элементы пульта.</p></div></div><div id="gallery-list" class="gallery"></div></section>
+<section id="downloads"><div class="section-top"><div><h2>Исходные данные</h2><p>Публичные выгрузки для воспроизведения графиков и проверки знаменателей.</p></div></div><div id="download-list" class="downloads"></div><p><a href="https://github.com/EGRNEGR/GaugeVisionAI/blob/main/docs/BENCHMARKS.md">Методика и доказательства в репозитории</a></p></section>
+</main><footer><div class="wrap"><span>GaugeVision AI 4.0</span><a href="#main">К началу ↑</a></div></footer>
+</body></html>

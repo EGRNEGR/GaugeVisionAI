@@ -1,0 +1,13 @@
+flowchart LR
+  n0["Время кадра<br/>frame_age_s"]
+  n1["Время отсчёта<br/>reading_age_s"]
+  n2["Состояние<br/>compute_live_states"]
+  n3["Свежие данные<br/>valid / hold¹"]
+  n4["Данные устарели<br/>no_fresh_data"]
+  n5["Пульт и шлюз<br/>состояние и значение"]
+  n0 --> n2
+  n1 --> n2
+  n2 --> n3
+  n2 --> n4
+  n3 --> n5
+  n4 --> n5

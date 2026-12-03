@@ -399,7 +399,8 @@ def _solve_bound_crossing(
             hi = mid
         else:
             lo = mid
-    return round(hi, 2)
+    rounded = round(hi, 2)
+    return rounded if rounded <= max_eta_min else (math.floor(max_eta_min * 100.0) / 100.0)
 
 
 class PredictiveAnalyzer:
@@ -411,6 +412,9 @@ class PredictiveAnalyzer:
     DEFAULT_WINDOW_MIN = 60.0
     DEFAULT_HORIZON_MIN = 60.0
     MAX_ETA_MIN = 1440.0  # 24 часа
+    # ETA не экстраполируется дальше k × фактического охвата ряда: по 20 с наблюдений нельзя честно
+    # утверждать «пробой через 20 мин» (аудит E-PA-02). Дальше — только вероятность пробоя.
+    ETA_MAX_SPAN_RATIO = 4.0
 
     def analyze_series(
         self,
@@ -444,24 +448,37 @@ class PredictiveAnalyzer:
         thr = inst.get("thresholds") or {}
         lower_on = thr.get("lower_enabled") is not False
 
-        # Очистка, фильтрация по окну, сортировка и дедупликация по метке времени
+        # Очистка, фильтрация по окну, сортировка и дедупликация по метке времени.
+        # Причинность (MATH-FIX-01, P-01): прогноз на момент `now` строится только по отсчётам с меткой
+        # t ≤ now. Метка отсчёта в архиве и RAM — серверное время обработки кадра (не раньше измерения), поэтому
+        # отсчёт с t > now на момент расчёта ещё не существовал; допуск «+60 с» прежней версии убран.
         cutoff = now - win_min * 60.0
         cleaned: list[tuple[float, float]] = []
+        future_dropped = 0
         for t_raw, v_raw in timed_points:
             tf = _finite(t_raw)
             vf = _finite(v_raw)
             if tf is None or vf is None:
                 continue
-            if tf < cutoff - 5.0 or tf > now + 60.0:
+            if tf > now:
+                future_dropped += 1
+                continue
+            if tf < cutoff - 5.0:
                 continue
             cleaned.append((tf, vf))
         cleaned.sort(key=lambda p: p[0])
 
+        # Дубликаты метки (в пределах 1 мс от первой метки группы) усредняются: результат не зависит от
+        # порядка поступления отсчётов с одинаковым временем.
         dedup: list[tuple[float, float]] = []
+        grp_t0: float | None = None
+        grp_vals: list[float] = []
         for t, v in cleaned:
-            if dedup and abs(t - dedup[-1][0]) < 1e-3:
-                dedup[-1] = (t, v)
+            if grp_t0 is not None and t - grp_t0 < 1e-3:
+                grp_vals.append(v)
+                dedup[-1] = (grp_t0, math.fsum(grp_vals) / len(grp_vals))
             else:
+                grp_t0, grp_vals = t, [v]
                 dedup.append((t, v))
 
         sample_count = len(dedup)
@@ -484,6 +501,13 @@ class PredictiveAnalyzer:
             "horizon_min": round(hor_min, 1),
             "sample_count": sample_count,
             "actual_span_min": round(actual_span_s / 60.0, 2),
+            # момент последнего использованного отсчёта (начало траектории прогноза) и число отброшенных
+            # отсчётов с меткой позже момента расчёта
+            "data_as_of": (_dt.datetime.fromtimestamp(dedup[-1][0], tz=_dt.timezone.utc).isoformat(timespec="seconds")
+                           if dedup else None),
+            "future_samples_dropped": future_dropped,
+            # ревизия калибровки, на сегменте которой посчитан прогноз (P-02; ряды разных ревизий не смешиваются)
+            "calibration_rev": inst.get("calibration_rev"),
             "current_value": cur_val if cur_valid else None,
             "current_level": cur_level,
             "valid": cur_valid,
@@ -761,6 +785,8 @@ class PredictiveAnalyzer:
             ])
 
         thresholds_eta: dict[str, dict[str, Any]] = {}
+        eta_cap_raw = min(self.MAX_ETA_MIN, max(1.0, self.ETA_MAX_SPAN_RATIO * actual_span_s / 60.0))
+        eta_cap = math.floor(eta_cap_raw * 100.0) / 100.0
         for label, key, direction, sev in thr_defs:
             tval = _finite(thr.get(key))
             if tval is None:
@@ -790,9 +816,11 @@ class PredictiveAnalyzer:
                     elif need_he < damp_tau * 0.9999:
                         raw_eta = -damp_tau * math.log(1.0 - need_he / damp_tau)
                     else:
-                        raw_eta = self.MAX_ETA_MIN + 1.0
-                    if 0.0 < raw_eta <= self.MAX_ETA_MIN:
-                        eta_med = round(raw_eta, 2)
+                        raw_eta = eta_cap + 1.0
+                    if 0.0 < raw_eta <= eta_cap:
+                        cand_med = round(raw_eta, 2)
+                        if cand_med <= eta_cap_raw:
+                            eta_med = cand_med
 
             # Дополнительная локальная оценка ETA по быстрому затухающему Хольту (нелинейный режим):
             # позволяет вовремя фиксировать нарастающий дрейф к уставке без перелёта на длинных горизонтах
@@ -802,21 +830,23 @@ class PredictiveAnalyzer:
                     need_hf = (tval - hf_lvl) / hf_slope
                     if 0.0 < need_hf < hf_tau * 0.9999:
                         hf_eta = -hf_tau * math.log(1.0 - need_hf / hf_tau)
-                        if 0.0 < hf_eta <= self.MAX_ETA_MIN:
-                            eta_med = round(min(eta_med, hf_eta) if eta_med is not None else hf_eta, 2)
+                        if 0.0 < hf_eta <= eta_cap:
+                            cand_hf = round(min(eta_med, hf_eta) if eta_med is not None else hf_eta, 2)
+                            if cand_hf <= eta_cap_raw:
+                                eta_med = cand_hf
 
             # Пессимистичная (ранняя) граница — пересечение внешней границы 95% ДИ в сторону уставки
             eta_early = _solve_bound_crossing(
                 b0=b0, slope=slope, se_resid=se_resid_eff, inv_sum_w=inv_neff,
                 x_bar=x_bar, s_xx=s_xx_ac, t_crit=t95, threshold=tval,
-                direction=direction, bound_sign=direction, max_eta_min=self.MAX_ETA_MIN,
+                direction=direction, bound_sign=direction, max_eta_min=eta_cap,
                 damp_tau=damp_tau, rw_var_rate=rw_var_rate,
             )
             # Оптимистичная (поздняя) граница — пересечение внутренней границы 95% ДИ
             eta_late = _solve_bound_crossing(
                 b0=b0, slope=slope, se_resid=se_resid_eff, inv_sum_w=inv_neff,
                 x_bar=x_bar, s_xx=s_xx_ac, t_crit=t95, threshold=tval,
-                direction=direction, bound_sign=-direction, max_eta_min=self.MAX_ETA_MIN,
+                direction=direction, bound_sign=-direction, max_eta_min=eta_cap,
                 damp_tau=damp_tau, rw_var_rate=rw_var_rate,
             )
             # Гарантия монотонного порядка early <= median <= late

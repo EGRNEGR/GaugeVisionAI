@@ -1,7 +1,7 @@
 // Вкладка «Архитектурная видеоаналитика» (Трек №2):
 // интерактивная топология Edge -> Store-and-Forward -> SCADA, мультиэкранная сетка потоков,
 // Adaptive FPS, диагностика деградации сигнала и симулятор обрыва канала АСУ ТП.
-import { $, $$, esc, api, toast, fmt, timeStr, durShort } from './util.js';
+import { $, $$, esc, api, toast, fmt, timeStr, durShort, durStr } from './util.js';
 import { state, on } from './store.js';
 
 let focusedStreamId = null;
@@ -148,6 +148,28 @@ function renderFaultPanel(sf) {
   }
 }
 
+function formatStreamReading(s) {
+  const freshness = s.freshness || s.meas_state || '';
+  const isStale = s.level === 'stale'
+    || s.health_status === 'OFFLINE'
+    || freshness === 'no_fresh_data'
+    || freshness === 'no_data'
+    || freshness === 'disconnected'
+    || s.value === null
+    || s.value === undefined;
+  if (isStale) {
+    const ageTxt = Number.isFinite(s.reading_age_s) ? ` (${durStr(s.reading_age_s)})` : '';
+    return {
+      text: freshness === 'awaiting_reading' ? 'Ожидание' : `Нет свежих данных${ageTxt}`,
+      tone: 'stale',
+    };
+  }
+  return {
+    text: `${fmt(s.value, 2)} ${esc(s.unit)}`,
+    tone: s.level || 'normal',
+  };
+}
+
 function renderStreamsGrid(streams) {
   const grid = $('#archStreamsGrid');
   if (!grid) return;
@@ -168,7 +190,7 @@ function renderStreamsGrid(streams) {
     const ad = s.adaptive || {};
     const rb = s.ring_buffer || {};
     const focused = s.id === focusedStreamId;
-    const valStr = s.value !== null && s.value !== undefined ? `${fmt(s.value, 2)} ${esc(s.unit)}` : '—';
+    const rdView = formatStreamReading(s);
     const reasons = (q.degradation_reasons || []).join('; ') || 'Сигнал стабилен';
     const adTone = ad.mode === 'event_burst' ? 'warning' : 'normal';
     const imgSrc = `${s.frame_url}?overlay=1&t=${frameTick}`;
@@ -185,7 +207,7 @@ function renderStreamsGrid(streams) {
         <span class="arch-cam-fps mono">${fmt(s.fps || 0, 1)} FPS | ${fmt(s.inference_ms || 0, 1)} мс</span>
       </div>
       <div class="arch-cam-meta">
-        <div class="arch-kv"><span>Показание</span><b class="mono">${valStr}</b></div>
+        <div class="arch-kv"><span>Показание</span><b class="mono" data-tone="${esc(rdView.tone)}">${rdView.text}</b></div>
         <div class="arch-kv"><span>Adaptive FPS</span><b class="mono" data-tone="${adTone}">${ad.mode === 'event_burst' ? `ТРЕВОГА ${ad.target_fps} FPS` : `ЭКОНОМ ${ad.target_fps} FPS`}</b></div>
         <div class="arch-kv"><span>Качество кадра</span><b class="mono">${fmt(q.quality_score || 0, 0)}% (ярк. ${fmt(q.mean_luma || 0, 0)})</b></div>
         <div class="arch-kv"><span>Кольц. буфер</span><b class="mono">${rb.pre_buffered || 0}/${rb.pre_capacity || 12} кадр. (${fmt(rb.buffer_kb || 0, 0)} КБ)</b></div>
@@ -222,7 +244,9 @@ function renderFocusedStream(streams) {
   const pktTxt = q.packet_loss_available && q.packet_loss_pct !== null && q.packet_loss_pct !== undefined
     ? `${fmt(q.packet_loss_pct, 1)}%`
     : 'н/д (нет RTP)';
+  const rdView = formatStreamReading(s);
   $('#archFocusMetrics').innerHTML = `
+    <div><span>Показание</span><b class="mono" data-tone="${esc(rdView.tone)}">${rdView.text}</b></div>
     <div><span>Реальный FPS</span><b class="mono">${fmt(s.fps || 0, 1)} к/с</b></div>
     <div><span>Задержка инференса</span><b class="mono">${fmt(s.inference_ms || 0, 1)} мс</b></div>
     <div><span>Режим Adaptive FPS</span><b class="mono">${esc(ad.mode_label || '—')} (${ad.target_fps || 0} FPS)</b></div>

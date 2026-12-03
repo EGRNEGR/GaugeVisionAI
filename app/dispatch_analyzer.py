@@ -186,14 +186,40 @@ def _compute_derivatives(
     return curr_rate, peak_rate, rate_series
 
 
+SPARKLINE_SEED = "sparkline_seed"  # уровень-метка точек окна, восстановленных из спарклайна (условное время)
+
+
 class DispatchAnalyzer:
     """Аналитический контур диагностики и ранжирования инцидентов без синтетических подмен."""
 
     def __init__(self) -> None:
         self._series: dict[str, deque[tuple[float, float, str]]] = {}
+        # MATH-FIX-01 (P-02): (calibration_rev, unit), к которым относятся точки окна `_series[iid]`
+        self._series_key: dict[str, tuple[Any, Any]] = {}
         self._overload_sec: dict[str, float] = {}
         self._last_tick_ts: dict[str, float] = {}
         self._auto_spec_triggers: dict[str, dict[str, Any]] = {}
+
+    @staticmethod
+    def series_key(inst: dict[str, Any]) -> tuple[Any, Any]:
+        """Сегмент ряда прибора: ревизия калибровки и единица. Точки разных сегментов не смешиваются."""
+        rev = inst.get("calibration_rev")
+        return (None if rev is None else int(rev), inst.get("unit"))
+
+    def forget_series(self, iid: str) -> None:
+        """Сброс окна прибора (смена шкалы/единицы): точки прежнего сегмента больше не используются."""
+        self._series.pop(iid, None)
+        self._series_key.pop(iid, None)
+
+    def series_points(self, iid: str, key: tuple[Any, Any]) -> list[tuple[float, float]]:
+        """Точки окна, измеренные в сегменте `key` (ревизия, единица). Окно неизвестного сегмента для прибора с
+        ревизией не используется; точки, восстановленные из спарклайна с условными метками, исключаются."""
+        buf = self._series.get(iid)
+        if not buf:
+            return []
+        if key[0] is not None and self._series_key.get(iid) != key:
+            return []
+        return [(p[0], p[1]) for p in buf if not (len(p) > 2 and p[2] == SPARKLINE_SEED)]
 
     def ingest_instruments(self, instruments: list[dict[str, Any]]) -> None:
         """Обновляет скользящие окна показаний и накопители фактического времени перегрузки."""
@@ -201,8 +227,15 @@ class DispatchAnalyzer:
         for inst in instruments:
             iid = inst["id"]
             rd = inst.get("reading") or {}
+            key = self.series_key(inst)
+            if iid in self._series_key and self._series_key[iid] != key:
+                # смена ревизии калибровки или единицы: окно прежней шкалы не продолжается новыми точками
+                self._series.pop(iid, None)
+            self._series_key[iid] = key
+            rd_rev = rd.get("calibration_rev")
+            same_rev = rd_rev is None or key[0] is None or int(rd_rev) == key[0]
             val = _finite_float(rd.get("value"))
-            valid = bool(rd.get("valid")) and val is not None
+            valid = bool(rd.get("valid")) and val is not None and same_rev
             lv = (rd.get("level") or "normal") if valid else "stale"
             prev_t = self._last_tick_ts.get(iid)
             dt = max(0.0, min(10.0, now - prev_t)) if prev_t is not None else 0.0
@@ -217,11 +250,12 @@ class DispatchAnalyzer:
                 # запросы HMI (десятки в секунду) иначе превращают шум CV в ложные «скачки» dP/dt.
                 if not buf or (now - buf[-1][0]) >= config.DISPATCH_MIN_SAMPLE_INTERVAL:
                     buf.append((now, val, lv))
-            elif not buf and isinstance(rd.get("sparkline"), list):
+            elif not buf and same_rev and isinstance(rd.get("sparkline"), list):
+                # метки времени спарклайна условные (шаг 35 с): для производных диспетчера, не для прогноза
                 pts = [v for x in rd["sparkline"] if (v := _finite_float(x)) is not None]
                 n = len(pts)
                 for idx, v in enumerate(pts):
-                    buf.append((now - (n - 1 - idx) * 35.0, v, "normal"))
+                    buf.append((now - (n - 1 - idx) * 35.0, v, SPARKLINE_SEED))
 
     def rate_series_for(self, inst_id: str, fallback_vals: list[float] | None = None) -> list[float]:
         """Возвращает серию производных dV/dt (ед/мин) по фактическим временным меткам."""
@@ -255,7 +289,9 @@ class DispatchAnalyzer:
         is_sim = inst.get("source_kind") == "simulated"
 
         # Временной ряд с реальными временными метками
-        mem_pts = list(self._series.get(iid, ()))
+        key = self.series_key(inst)
+        same_segment = key[0] is None or self._series_key.get(iid, key) == key
+        mem_pts = list(self._series.get(iid, ())) if same_segment else []
         timed_pts: list[tuple[float, float]] = [(p[0], p[1]) for p in mem_pts if math.isfinite(p[0]) and math.isfinite(p[1])]
         if len(timed_pts) >= 2:
             vals = [p[1] for p in timed_pts]
@@ -301,7 +337,7 @@ class DispatchAnalyzer:
             # Если ts не указан в синтетическом unit-вызове — считаем текущим окном
             if ev_ts is None:
                 ev_ts = now
-            if ev_ts < cutoff_24h or ev_ts > now + 60.0:
+            if ev_ts < cutoff_24h or ev_ts > now:
                 continue
             if e.get("kind") == "alarm" and e.get("level") in ("warning", "alert"):
                 trips_24h += 1

@@ -1,0 +1,15 @@
+{
+  "candidate": "63063dee739aff880374ff384a55d7cb4c99080c",
+  "profile": "demo / CPU / Legacy CV",
+  "accepted_frames": 53,
+  "valid_acks": 53,
+  "last_cv_reading_mpa": 15.1896,
+  "optimizer_status": "optimal",
+  "optimizer_budget_rub": 800000,
+  "optimizer_positions": 8,
+  "optimizer_capex_rub": 770640,
+  "screenshot_viewport": {
+    "width": 1920,
+    "height": 1080
+  }
+}

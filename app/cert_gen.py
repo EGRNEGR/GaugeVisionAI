@@ -7,8 +7,10 @@ Subject Alternative Name: DNS localhost + IP 127.0.0.1 + реальный LAN IP
 """
 from __future__ import annotations
 
+import contextlib
 import datetime as _dt
 import ipaddress
+import os
 import socket
 from pathlib import Path
 
@@ -106,13 +108,22 @@ def generate_self_signed_cert(
         .sign(private_key, hashes.SHA256())
     )
 
-    key_path.write_bytes(
-        private_key.private_bytes(
-            encoding=serialization.Encoding.PEM,
-            format=serialization.PrivateFormat.TraditionalOpenSSL,
-            encryption_algorithm=serialization.NoEncryption(),
-        )
+    key_pem = private_key.private_bytes(
+        encoding=serialization.Encoding.PEM,
+        format=serialization.PrivateFormat.TraditionalOpenSSL,
+        encryption_algorithm=serialization.NoEncryption(),
     )
+    # Закрытый ключ (сертификат CA=True, который ставят доверенным на смартфоны) — только владельцу
+    # (IND-SEC-006): файл создаётся сразу с правами 0600, а не 0644 по umask с последующей правкой.
+    tmp_key = key_path.with_name(key_path.name + ".tmp")
+    with contextlib.suppress(FileNotFoundError):
+        tmp_key.unlink()
+    fd = os.open(tmp_key, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600)
+    with os.fdopen(fd, "wb") as fh:
+        fh.write(key_pem)
+    os.replace(tmp_key, key_path)
+    with contextlib.suppress(OSError):
+        os.chmod(key_path, 0o600)
     cert_path.write_bytes(cert.public_bytes(serialization.Encoding.PEM))
     return cert_path, key_path
 

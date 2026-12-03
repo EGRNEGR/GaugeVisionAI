@@ -160,7 +160,7 @@ def run_tests() -> None:
             "instrument_id": "all",
             "mode": "deterministic",
             "format": "docx",
-            "plant_name": "ТЭЦ-22 ПАО «Интер РАО»",
+            "plant_name": "Демонстрационная площадка",
             "doc_number": "ТЗ-КИП-TEST-001",
         }
         prev = client.post("/api/specs/preview", json=spec_req).json()

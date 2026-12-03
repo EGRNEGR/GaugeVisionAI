@@ -1,4 +1,4 @@
-# Подключение моделей GaugeVision 3.1
+# Подключение моделей GaugeVision AI 4.0
 
 Эта редакция содержит архитектуры NeedleKeypointNet и NeedleSegUNet, загрузчики PyTorch и ONNX Runtime, поддержку детектора YOLOv8n и исходные профили Legacy, Eco, Balanced и Precision. Публичный Git-срез содержит реестр проверенных SHA-256. Рабочие файлы весов поставляются по согласованному с правообладателем каналу.
 

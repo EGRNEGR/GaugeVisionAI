@@ -1,0 +1,253 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="828pt" height="374.4pt" viewBox="0 0 828 374.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <title>У кандидата 4.0 больше модулей приложения и тестовых файлов</title>
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:title>У кандидата 4.0 больше модулей приложения и тестовых файлов</dc:title>
+    <dc:description>Количество файлов Python по деревьям Git; для 3.1 показана техническая база 142f540.</dc:description>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.11.2, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 374.4
+L 828 374.4
+L 828 0
+L 0 0
+z
+" style="fill: #191e20"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 115.92 303.264
+L 378.931765 303.264
+L 378.931765 93.6
+L 115.92 93.6
+z
+" style="fill: #191e20"/>
+   </g>
+   <g id="patch_3">
+    <path d="M 115.92 103.130182
+L 157.681157 103.130182
+L 157.681157 131.517957
+L 115.92 131.517957
+z
+" clip-path="url(#pa7c17f5808)" style="fill: #708d88"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 115.92 143.684147
+L 191.090082 143.684147
+L 191.090082 172.071923
+L 115.92 172.071923
+z
+" clip-path="url(#pa7c17f5808)" style="fill: #708d88"/>
+   </g>
+   <g id="patch_5">
+    <path d="M 115.92 184.238112
+L 232.851239 184.238112
+L 232.851239 212.625888
+L 115.92 212.625888
+z
+" clip-path="url(#pa7c17f5808)" style="fill: #708d88"/>
+   </g>
+   <g id="patch_6">
+    <path d="M 115.92 224.792077
+L 257.907933 224.792077
+L 257.907933 253.179853
+L 115.92 253.179853
+z
+" clip-path="url(#pa7c17f5808)" style="fill: #708d88"/>
+   </g>
+   <g id="patch_7">
+    <path d="M 115.92 265.346043
+L 312.197436 265.346043
+L 312.197436 293.733818
+L 115.92 293.733818
+z
+" clip-path="url(#pa7c17f5808)" style="fill: #92dac9"/>
+   </g>
+   <g id="matplotlib.axis_1"/>
+   <g id="matplotlib.axis_2">
+    <g id="ytick_1">
+     <g id="line2d_1"/>
+     <g id="text_1">
+      <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: end; fill: #bec8c6" x="112.42" y="121.502781" transform="rotate(-0 112.42 121.502781)">1.0</text>
+     </g>
+    </g>
+    <g id="ytick_2">
+     <g id="line2d_2"/>
+     <g id="text_2">
+      <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: end; fill: #bec8c6" x="112.42" y="162.056746" transform="rotate(-0 112.42 162.056746)">2.0</text>
+     </g>
+    </g>
+    <g id="ytick_3">
+     <g id="line2d_3"/>
+     <g id="text_3">
+      <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: end; fill: #bec8c6" x="112.42" y="202.610711" transform="rotate(-0 112.42 202.610711)">3.0</text>
+     </g>
+    </g>
+    <g id="ytick_4">
+     <g id="line2d_4"/>
+     <g id="text_4">
+      <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: end; fill: #bec8c6" x="112.42" y="243.164676" transform="rotate(-0 112.42 243.164676)">3.1</text>
+     </g>
+    </g>
+    <g id="ytick_5">
+     <g id="line2d_5"/>
+     <g id="text_5">
+      <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: end; fill: #bec8c6" x="112.42" y="283.718641" transform="rotate(-0 112.42 283.718641)">4.0</text>
+     </g>
+    </g>
+   </g>
+   <g id="text_6">
+    <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #f0f3ed" x="162.588093" y="119.921726" transform="rotate(-0 162.588093 119.921726)">10</text>
+   </g>
+   <g id="text_7">
+    <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #f0f3ed" x="195.997018" y="160.475691" transform="rotate(-0 195.997018 160.475691)">18</text>
+   </g>
+   <g id="text_8">
+    <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #f0f3ed" x="237.758175" y="201.029656" transform="rotate(-0 237.758175 201.029656)">28</text>
+   </g>
+   <g id="text_9">
+    <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #f0f3ed" x="262.814869" y="241.583621" transform="rotate(-0 262.814869 241.583621)">34</text>
+   </g>
+   <g id="text_10">
+    <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #f0f3ed" x="317.104372" y="282.137587" transform="rotate(-0 317.104372 282.137587)">47</text>
+   </g>
+   <g id="text_11">
+    <text style="font-size: 13.2px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #f0f3ed" x="115.92" y="87.6" transform="rotate(-0 115.92 87.6)">Приложение</text>
+   </g>
+  </g>
+  <g id="axes_2">
+   <g id="patch_8">
+    <path d="M 523.588235 303.264
+L 786.6 303.264
+L 786.6 93.6
+L 523.588235 93.6
+z
+" style="fill: #191e20"/>
+   </g>
+   <g id="patch_9">
+    <path d="M 523.588235 103.130182
+L 526.352706 103.130182
+L 526.352706 131.517957
+L 523.588235 131.517957
+z
+" clip-path="url(#pb5072e7c14)" style="fill: #708d88"/>
+   </g>
+   <g id="patch_10">
+    <path d="M 523.588235 143.684147
+L 534.646119 143.684147
+L 534.646119 172.071923
+L 523.588235 172.071923
+z
+" clip-path="url(#pb5072e7c14)" style="fill: #708d88"/>
+   </g>
+   <g id="patch_11">
+    <path d="M 523.588235 184.238112
+L 559.526357 184.238112
+L 559.526357 212.625888
+L 523.588235 212.625888
+z
+" clip-path="url(#pb5072e7c14)" style="fill: #708d88"/>
+   </g>
+   <g id="patch_12">
+    <path d="M 523.588235 224.792077
+L 565.055299 224.792077
+L 565.055299 253.179853
+L 523.588235 253.179853
+z
+" clip-path="url(#pb5072e7c14)" style="fill: #708d88"/>
+   </g>
+   <g id="patch_13">
+    <path d="M 523.588235 265.346043
+L 719.865672 265.346043
+L 719.865672 293.733818
+L 523.588235 293.733818
+z
+" clip-path="url(#pb5072e7c14)" style="fill: #92dac9"/>
+   </g>
+   <g id="matplotlib.axis_3"/>
+   <g id="matplotlib.axis_4">
+    <g id="ytick_6">
+     <g id="line2d_6"/>
+     <g id="text_12">
+      <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: end; fill: #bec8c6" x="520.088235" y="121.502781" transform="rotate(-0 520.088235 121.502781)">1.0</text>
+     </g>
+    </g>
+    <g id="ytick_7">
+     <g id="line2d_7"/>
+     <g id="text_13">
+      <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: end; fill: #bec8c6" x="520.088235" y="162.056746" transform="rotate(-0 520.088235 162.056746)">2.0</text>
+     </g>
+    </g>
+    <g id="ytick_8">
+     <g id="line2d_8"/>
+     <g id="text_14">
+      <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: end; fill: #bec8c6" x="520.088235" y="202.610711" transform="rotate(-0 520.088235 202.610711)">3.0</text>
+     </g>
+    </g>
+    <g id="ytick_9">
+     <g id="line2d_9"/>
+     <g id="text_15">
+      <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: end; fill: #bec8c6" x="520.088235" y="243.164676" transform="rotate(-0 520.088235 243.164676)">3.1</text>
+     </g>
+    </g>
+    <g id="ytick_10">
+     <g id="line2d_10"/>
+     <g id="text_16">
+      <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: end; fill: #bec8c6" x="520.088235" y="283.718641" transform="rotate(-0 520.088235 283.718641)">4.0</text>
+     </g>
+    </g>
+   </g>
+   <g id="text_17">
+    <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #f0f3ed" x="531.259642" y="119.921726" transform="rotate(-0 531.259642 119.921726)">1</text>
+   </g>
+   <g id="text_18">
+    <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #f0f3ed" x="539.553055" y="160.475691" transform="rotate(-0 539.553055 160.475691)">4</text>
+   </g>
+   <g id="text_19">
+    <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #f0f3ed" x="564.433293" y="201.029656" transform="rotate(-0 564.433293 201.029656)">13</text>
+   </g>
+   <g id="text_20">
+    <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #f0f3ed" x="569.962235" y="241.583621" transform="rotate(-0 569.962235 241.583621)">15</text>
+   </g>
+   <g id="text_21">
+    <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #f0f3ed" x="724.772608" y="282.137587" transform="rotate(-0 724.772608 282.137587)">71</text>
+   </g>
+   <g id="text_22">
+    <text style="font-size: 13.2px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #f0f3ed" x="523.588235" y="87.6" transform="rotate(-0 523.588235 87.6)">Тесты</text>
+   </g>
+  </g>
+  <g id="text_23">
+   <text style="font-weight: 700; font-size: 18px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #f0f3ed" x="33.12" y="33.696" transform="rotate(-0 33.12 33.696)">У кандидата 4.0 больше модулей приложения и тестовых файлов</text>
+  </g>
+  <g id="text_24">
+   <text style="font-size: 10.4px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #bec8c6" x="33.12" y="59.904" transform="rotate(-0 33.12 59.904)">Количество файлов Python по деревьям Git; для 3.1 показана техническая база 142f540.</text>
+  </g>
+  <g id="text_25">
+   <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #bec8c6" x="33.12" y="354.1824" transform="rotate(-0 33.12 354.1824)">Источник: versions.csv. Каталоги app/ и tests/.</text>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="pa7c17f5808">
+   <rect x="115.92" y="93.6" width="263.011765" height="209.664"/>
+  </clipPath>
+  <clipPath id="pb5072e7c14">
+   <rect x="523.588235" y="93.6" width="263.011765" height="209.664"/>
+  </clipPath>
+ </defs>
+</svg>

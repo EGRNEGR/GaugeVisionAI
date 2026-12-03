@@ -1,0 +1,50 @@
+{
+  "schema": "gv.public-slice-verification/1",
+  "candidate": "63063dee739aff880374ff384a55d7cb4c99080c",
+  "public_parent": "d1071c1da7784a4291e34d912a55c34e8d04f43c",
+  "environment": "Windows, Python 3.12.9, CPU, clean clone of the publication branch, torch 2.15.0+cpu, without redistributable model weights",
+  "pytest": {
+    "passed": 383,
+    "skipped": 2,
+    "failed": 0,
+    "subtests_passed": 22,
+    "rc": 0,
+    "repeat_runs_green": "3 of 3 full runs under artificial CPU load after the fixes",
+    "weights_unavailable": "Neural inference requires authorized artifacts",
+    "fixed_flaky_tests": [
+      {
+        "test": "tests/test_modernization_optimizer.py::test_full_api_sqlite_and_spec_docx_integration",
+        "cause": "The set of automatically mandatory critical-wear instruments depends on the demo clock and event state; on some runs it cost 385320 RUB against the hardcoded 350000 RUB budget and the optimizer correctly returned infeasible.",
+        "fix": "The test derives the budget from the stand's actual mandatory cost (nominal 350000 RUB) and, when the nominal budget is short, asserts the exact infeasible diagnosis. No assertion was removed."
+      },
+      {
+        "test": "tests/industrial/test_worker_lifecycle.py::test_stopped_worker_does_not_override_status_of_replacement",
+        "cause": "Race in CaptureWorker between the stop check and the frame publish: a stopped worker could still publish one stale frame under load.",
+        "fix": "Stop check and publish are now atomic with respect to stop() (app/streamer.py). 60 repeated runs under load: 0 failures."
+      }
+    ]
+  },
+  "acceptance": {
+    "PASS": 55,
+    "PARTIAL": 2,
+    "BLOCKED": 7,
+    "FAIL": 0,
+    "rc": 0
+  },
+  "authz": {
+    "routes": 87,
+    "unexpected_public": 0,
+    "unclassified": 0,
+    "docs_exposed": 0,
+    "rc": 0
+  },
+  "diagnose_edge": {
+    "OK": 9,
+    "WARN": 9,
+    "ERROR": 0,
+    "rc": 0
+  },
+  "pip_check": {
+    "rc": 0
+  }
+}

@@ -1,0 +1,5 @@
+stage,sha,profile,duration_s,health,health_p95_ms,modbus_ok,mqtt_unique,broker_outages,server_errors,source
+3.1,78d74c04c75990ef4a46104e72c012505ef0f78d,balanced,3610.3,3551,22.03,343,13925,6,0,public-summary.json
+C2,412dc2f88460831ea5dd68c733253b116f874133,balanced,3612.5,3561,10.83,350,15101,6,0,soak_60min_c2/result.json
+C3,7673d063b2cee6b0e684d37d9329e90c50d4f5f0,balanced,3614.8,3570,7.12,354,15343,6,0,soak_final_60/result.json
+pilot,63063dee739aff880374ff384a55d7cb4c99080c,precision,3601.3,3550,9.74,345,14900,6,0,pilot_precision_60m/result.json

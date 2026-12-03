@@ -25,11 +25,20 @@ EMA-фильтрация дрожания (5.3): V̄t = α·Vt + (1−α)·V̄t�
 """
 from __future__ import annotations
 
+import hashlib
+import hmac
 import logging
 import math
+import os
+import re
+import stat
+import sys
+import tempfile
 import threading
 import time
+import zipfile
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 import cv2
@@ -82,6 +91,148 @@ def _predict_kwargs() -> dict[str, Any]:
     return kw
 
 
+def _yolo_expected_sha256(weights: Path) -> str:
+    from .vision_engine.registry import get_registry
+
+    registry = get_registry()
+    record = registry.get("gauge_yolov8_legacy")
+    if record is not None and weights == record.resolved_path(registry.models_dir):
+        expected = record.sha256
+    else:
+        expected = os.environ.get("GAUGEVISION_YOLO_SHA256", "").strip().lower()
+    if not re.fullmatch(r"[0-9a-f]{64}", expected):
+        raise ValueError("для весов YOLO требуется закреплённый SHA-256")
+    return expected
+
+
+def _yolo_weights_source(weights: Path) -> Path:
+    """Разрешённый путь к весам YOLO; допускается только PyTorch `.pt` без альтернативных потоков NTFS."""
+    source = weights.resolve(strict=True)
+    if source.suffix.lower() != ".pt" or ":" in source.name:
+        raise ValueError(f"допустимы только веса YOLO в формате PyTorch .pt: {source.name}")
+    return source
+
+
+def _copy_verified_yolo_weights(source: Path, target: Path, expected: str) -> None:
+    """Проверить именно те байты, которые затем получит Ultralytics (не больше `MODEL_MAX_WEIGHTS_BYTES`)."""
+    limit = config.MODEL_MAX_WEIGHTS_BYTES
+    digest = hashlib.sha256()
+    copied = 0
+    with source.open("rb") as incoming:
+        info = os.fstat(incoming.fileno())
+        if not stat.S_ISREG(info.st_mode):
+            raise ValueError("веса YOLO должны быть обычным файлом")
+        if info.st_size > limit:
+            raise ValueError(f"веса YOLO больше предела {limit} байт")
+        with target.open("xb") as snapshot:
+            for chunk in iter(lambda: incoming.read(1024 * 1024), b""):
+                copied += len(chunk)
+                if copied > limit:  # файл дописывают во время копирования
+                    raise ValueError(f"веса YOLO больше предела {limit} байт")
+                digest.update(chunk)
+                snapshot.write(chunk)
+    if not hmac.compare_digest(digest.hexdigest(), expected):
+        raise ValueError("SHA-256 весов YOLO не совпадает с закреплённым")
+
+
+def _validate_yolo_archive(weights: Path) -> None:
+    """Проверить структуру PyTorch ZIP без распаковки и десериализации pickle."""
+    with zipfile.ZipFile(weights) as archive:
+        entries = archive.infolist()
+    if sum(e.file_size for e in entries) > config.MODEL_MAX_WEIGHTS_BYTES:  # распакованный объём (zip-бомба)
+        raise ValueError("распакованный объём архива PyTorch больше предела")
+    names = {e.filename for e in entries}
+    metadata = [name for name in names if name.endswith("/data.pkl")]
+    if len(metadata) != 1 or f"{metadata[0].rsplit('/', 1)[0]}/version" not in names:
+        raise ValueError("в архиве PyTorch нет ожидаемых data.pkl и version")
+
+
+_TORCH_CFG_LOCK = threading.Lock()
+_TORCH_INTER_APPLIED = False
+
+
+def _apply_torch_thread_config(*, first: bool = True, default_cap: bool = False) -> None:
+    """Задаёт ограничения потоков PyTorch при конфигурации или ленивом старте оценщика."""
+    global _TORCH_INTER_APPLIED
+    want_intra = config.VISION_TORCH_INTRA_THREADS
+    if not want_intra and default_cap and config.VISION_EXECUTOR_WORKERS > 2:
+        cores = os.cpu_count() or 1
+        want_intra = min(8, max(1, cores // config.VISION_EXECUTOR_WORKERS))
+    with _TORCH_CFG_LOCK:
+        want_inter = config.VISION_TORCH_INTER_THREADS if (first and not _TORCH_INTER_APPLIED) else 0
+        if not (want_intra or want_inter):  # по умолчанию (0, 0) torch даже не импортируется
+            return
+        try:
+            import torch  # type: ignore
+        except Exception as exc:
+            logger.warning("Потоки PyTorch не применены: %s", exc)
+            return
+        if want_intra:
+            try:
+                torch.set_num_threads(want_intra)
+            except Exception as exc:
+                logger.warning("Потоки PyTorch не применены: %s", exc)
+        if want_inter:
+            try:
+                if torch.get_num_interop_threads() != want_inter:
+                    torch.set_num_interop_threads(want_inter)
+                _TORCH_INTER_APPLIED = True
+            except Exception as exc:
+                logger.warning("Потоки PyTorch не применены: %s", exc)
+
+
+def _apply_thread_config(*, first: bool = True) -> None:
+    """Задаёт опциональные потоки OpenCV/PyTorch при загрузке YOLO.
+
+    Первый вызов — после импорта Ultralytics, до инференса (inter-op PyTorch после начала
+    параллельной работы менять нельзя). Повторный вызов (first=False) после прогревочного
+    предсказания возвращает intra-op и OpenCV: Ultralytics при выборе устройства сбрасывает их.
+    """
+    _apply_torch_thread_config(first=first, default_cap=False)
+    if config.VISION_OPENCV_THREADS:
+        cv2.setNumThreads(config.VISION_OPENCV_THREADS)
+
+
+def runtime_threads() -> dict[str, int | None]:
+    """Фактические значения потоков (для проверки после прогрева)."""
+    torch = sys.modules.get("torch")  # не импортируем torch ради диагностики
+    try:
+        intra, inter = torch.get_num_threads(), torch.get_num_interop_threads()
+    except Exception:
+        intra = inter = None
+    return {"vision_workers": config.VISION_EXECUTOR_WORKERS, "opencv": cv2.getNumThreads(),
+            "torch_intra": intra, "torch_inter": inter}
+
+
+def _warn_thread_oversubscription() -> None:
+    """Только журнал: предупреждение, если явно заданный профиль даёт workers × intra-op > логических ядер."""
+    if config.VISION_EXECUTOR_WORKERS <= 2 and not config.VISION_TORCH_INTRA_THREADS:
+        return  # поведение C3 по умолчанию: ничего не сообщаем
+    info = runtime_threads()
+    cores = os.cpu_count() or 0
+    if info["torch_intra"] is not None:
+        intra = info["torch_intra"]
+    elif config.VISION_EXECUTOR_WORKERS > 2 and not config.VISION_TORCH_INTRA_THREADS:
+        # torch ещё не импортирован (например, нет весов YOLO), но при ленивой загрузке
+        # оценщиков без VISION_TORCH_INTRA_THREADS PyTorch по умолчанию берёт все ядра
+        intra = cores or 1
+    else:
+        intra = 1
+    if cores and info["vision_workers"] * intra > cores:
+        logger.warning("Потоки CV: workers %d × intra-op %d = %d > логических ядер %d (возможна конкуренция потоков)",
+                       info["vision_workers"], intra, info["vision_workers"] * intra, cores)
+
+
+def _finish_thread_config(*, first: bool, loaded: bool) -> None:
+    """Применяет потоки (если ещё не применены целиком) и всегда пишет фактические значения в журнал.
+
+    Вызывается при любом исходе загрузки YOLO: веса есть и загружены, весов нет или загрузка не удалась
+    (тогда нейросетевые оценщики и OpenCV всё равно работают в этом процессе)."""
+    _apply_thread_config(first=first)
+    logger.info("Потоки после прогрева: %s" if loaded else "Потоки (YOLO не загружена): %s", runtime_threads())
+    _warn_thread_oversubscription()
+
+
 def _load_yolo():
     """Ленивая загрузка YOLOv8 из локальных весов (GPU при наличии); при неудаче — None."""
     global _YOLO, _YOLO_DEVICE, _YOLO_HALF, _YOLO_DEVICE_NAME
@@ -91,40 +242,43 @@ def _load_yolo():
             if not weights.exists():
                 logger.info("Веса YOLOv8 не найдены (%s) — используется OpenCV-fallback", weights)
                 _YOLO = False
+                _finish_thread_config(first=True, loaded=False)
             else:
+                first_done = False
                 try:
-                    # Проверка целостности весов детектора по SHA-256 через ModelRegistry (ML Security)
-                    from .vision_engine.registry import get_registry
-                    reg = get_registry()
-                    if reg.get("gauge_yolov8_legacy") is not None and weights.resolve() == (config.MODELS_DIR / "gauge_yolov8.pt").resolve():
-                        ver_p, ver_err = reg.verify_and_resolve("gauge_yolov8_legacy")
-                        if ver_p is None:
-                            logger.error("Загрузка YOLOv8 заблокирована проверкой целостности: %s", ver_err)
-                            _YOLO = False
-                            return None
-                    import os as _os
-                    if "YOLO_CONFIG_DIR" not in _os.environ:
-                        cfg_dir = config.DATA_DIR / ".ultralytics"
-                        try:
-                            cfg_dir.mkdir(parents=True, exist_ok=True)
-                            _os.environ["YOLO_CONFIG_DIR"] = str(cfg_dir)
-                        except OSError:
-                            pass
-                    # Закрытый контур: без YOLO_OFFLINE ultralytics при импорте проверяет «онлайн»
-                    # DNS-запросами к one.one.one.one / dns.google и включает внешнюю телеметрию
-                    _os.environ.setdefault("YOLO_OFFLINE", "1")
-                    from ultralytics import YOLO  # type: ignore
-                    model = YOLO(str(weights))
-                    _YOLO_DEVICE, _YOLO_HALF, _YOLO_DEVICE_NAME = _resolve_device()
-                    # прогрев: инициализация CUDA-контекста и ядер до первого живого кадра
-                    model.predict(np.zeros((config.YOLO_IMGSZ, config.YOLO_IMGSZ, 3), np.uint8),
-                                  **_predict_kwargs())
+                    source = _yolo_weights_source(weights)
+                    expected = _yolo_expected_sha256(source)
+                    with tempfile.TemporaryDirectory(prefix="gv-yolo-") as temp_dir:
+                        snapshot = Path(temp_dir) / "weights.pt"
+                        _copy_verified_yolo_weights(source, snapshot, expected)
+                        _validate_yolo_archive(snapshot)
+                        if "YOLO_CONFIG_DIR" not in os.environ:
+                            cfg_dir = config.DATA_DIR / ".ultralytics"
+                            try:
+                                cfg_dir.mkdir(parents=True, exist_ok=True)
+                                os.environ["YOLO_CONFIG_DIR"] = str(cfg_dir)
+                            except OSError:
+                                pass
+                        os.environ.setdefault("YOLO_OFFLINE", "1")
+                        from ultralytics import YOLO  # type: ignore
+
+                        _apply_thread_config()
+                        first_done = True
+                        model = YOLO(str(snapshot))
+                        _YOLO_DEVICE, _YOLO_HALF, _YOLO_DEVICE_NAME = _resolve_device()
+                        model.predict(np.zeros((config.YOLO_IMGSZ, config.YOLO_IMGSZ, 3), np.uint8),
+                                      **_predict_kwargs())
                     _YOLO = model
+                    _finish_thread_config(first=False, loaded=True)
                     logger.info("YOLOv8 загружена: %s · устройство %s (%s)%s", weights,
                                 _YOLO_DEVICE, _YOLO_DEVICE_NAME, " · FP16" if _YOLO_HALF else "")
                 except Exception as exc:
                     logger.warning("YOLOv8 недоступна (%s) — используется OpenCV-fallback", exc)
                     _YOLO = False  # маркер «пробовали, не вышло»
+                    try:
+                        _finish_thread_config(first=not first_done, loaded=False)
+                    except Exception as cfg_exc:  # настройка потоков не должна ломать откат на OpenCV
+                        logger.warning("Потоки CV не применены: %s", cfg_exc)
     return _YOLO or None
 
 
@@ -394,16 +548,10 @@ def _ellipse_candidates(gray: np.ndarray, min_area_frac: float = 0.015,
     return out
 
 
-def _find_dial_opencv(frame_bgr: np.ndarray) -> DialROI | None:
-    """
-    OpenCV-fallback: CLAHE + HoughCircles, уточнение эллипсом; если окружностей
-    нет (сильная перспектива) — чисто контурная эллиптическая аппроксимация.
-    """
-    gray = _prep_gray(frame_bgr)
+def _circle_candidates(gray: np.ndarray) -> np.ndarray:
     h, w = gray.shape
     short = min(h, w)
     blur = cv2.GaussianBlur(gray, (9, 9), 2)
-
     circles = cv2.HoughCircles(
         blur, cv2.HOUGH_GRADIENT, dp=1.2,
         minDist=int(short * 0.35),
@@ -411,38 +559,51 @@ def _find_dial_opencv(frame_bgr: np.ndarray) -> DialROI | None:
         minRadius=int(max(25, short * 0.10)),
         maxRadius=int(short * 0.60),
     )
-    ellipses = _ellipse_candidates(gray)
+    return np.asarray(circles).reshape(-1, 3) if circles is not None else np.empty((0, 3))
 
-    if ellipses:
-        # Эллиптическая аппроксимация контура — основной путь (устойчив к
-        # перспективе). Среди концентрических кандидатов (корпус/безель/
-        # циферблат) выбираем внутренний — собственно шкалу.
-        top = ellipses[0]
-        best = top
-        top_major = max(top[2], top[3])
-        for e in ellipses[1:]:
-            major = max(e[2], e[3])
-            if (math.hypot(e[0] - top[0], e[1] - top[1]) < 0.06 * top_major
-                    and 0.80 * top_major <= major < max(best[2], best[3]) - 2):
-                best = e
-        ex, ey, a, b, ang, _ = best
-        # HoughCircles — подтверждение: совпадение центров повышает доверие
-        score = 0.75
-        if circles is not None:
-            for cx, cy, r in np.asarray(circles).reshape(-1, 3):
-                if math.hypot(cx - ex, cy - ey) < 0.10 * max(a, b):
-                    score = 0.95
-                    break
-        return roi_from_ellipse(ex, ey, a, b, ang, score=score, source="ellipse")
 
-    if circles is not None:
-        # окружность без контурного подтверждения: крупнейшая в пределах кадра
-        cands = [c for c in np.asarray(circles).reshape(-1, 3) if 0 <= c[0] < w and 0 <= c[1] < h]
-        if cands:
-            cx, cy, r = max(cands, key=lambda c: c[2])
-            return roi_from_ellipse(float(cx), float(cy), float(r), float(r), 0.0,
-                                    score=0.6, source="opencv")
+def _select_dial_ellipse(ellipses: list[tuple[float, float, float, float, float, float]]) -> DialROI | None:
+    if not ellipses:
+        return None
+    # Среди концентрических кандидатов выбираем внутренний, соответствующий шкале.
+    top = ellipses[0]
+    best = top
+    top_major = max(top[2], top[3])
+    for e in ellipses[1:]:
+        major = max(e[2], e[3])
+        if (math.hypot(e[0] - top[0], e[1] - top[1]) < 0.06 * top_major
+                and 0.80 * top_major <= major < max(best[2], best[3]) - 2):
+            best = e
+    ex, ey, a, b, ang, _ = best
+    return roi_from_ellipse(ex, ey, a, b, ang, score=0.75, source="ellipse")
+
+
+def _confirm_dial_ellipse(gray: np.ndarray, ellipse: DialROI) -> DialROI:
+    ex, ey = ellipse.center
+    if any(math.hypot(cx - ex, cy - ey) < 0.10 * max(ellipse.axes)
+           for cx, cy, _ in _circle_candidates(gray)):
+        ellipse.score = 0.95
+    return ellipse
+
+
+def _find_dial_circle(gray: np.ndarray) -> DialROI | None:
+    h, w = gray.shape
+    circles = _circle_candidates(gray)
+    cands = [c for c in circles if 0 <= c[0] < w and 0 <= c[1] < h]
+    if cands:
+        cx, cy, r = max(cands, key=lambda c: c[2])
+        return roi_from_ellipse(float(cx), float(cy), float(r), float(r), 0.0,
+                                score=0.6, source="opencv")
     return None
+
+
+def _find_dial_opencv(frame_bgr: np.ndarray, *, confirm_ellipse: bool = True) -> DialROI | None:
+    """OpenCV-fallback: контурный эллипс с подтверждением Hough или окружность."""
+    gray = _prep_gray(frame_bgr)
+    ellipse = _select_dial_ellipse(_ellipse_candidates(gray))
+    if ellipse is None:
+        return _find_dial_circle(gray)
+    return _confirm_dial_ellipse(gray, ellipse) if confirm_ellipse else ellipse
 
 
 def _find_dial_yolo(frame_bgr: np.ndarray) -> DialROI | None:
@@ -495,10 +656,13 @@ def detect_all_dials(frame_bgr: np.ndarray) -> list[DialROI]:
     к отдельному каналу через ручной ROI или выбирается из detect_all_dials().
     """
     found: list[DialROI] = []
-    primary = detect_dial(frame_bgr)
+    bbox = _yolo_gauge_bbox(frame_bgr)
+    gray = _prep_gray(frame_bgr)
+    ellipses = _ellipse_candidates(gray)
+    primary = _combine_dial_candidates(frame_bgr, bbox, gray, _select_dial_ellipse(ellipses))
     if primary is not None:
         found.append(primary)
-    for ex, ey, a, b, ang, score in _ellipse_candidates(_prep_gray(frame_bgr)):
+    for ex, ey, a, b, ang, score in ellipses:
         if all(math.hypot(ex - r.center[0], ey - r.center[1]) > 0.5 * max(r.axes) for r in found):
             found.append(roi_from_ellipse(ex, ey, a, b, ang, score=score, source="ellipse"))
     return found
@@ -520,12 +684,12 @@ def assess_dial_suitability(dial_bgr: np.ndarray) -> tuple[bool, str | None, flo
         gray = cv2.resize(gray, (_SIZE, _SIZE), interpolation=cv2.INTER_AREA)
     h, w = gray.shape[:2]
     cy, cx = h // 2, w // 2
-    inside = _RR < (_SIZE * 0.43)
-    if not np.any(inside):
-        return False, "empty_dial", 0.0
+    inside = _DIAL_INSIDE
 
     # Проверка общей яркости и контраста внутри циферблата
     vals_all = gray[inside]
+    if not vals_all.size:
+        return False, "empty_dial", 0.0
     mean_all = float(np.mean(vals_all))
     std_all = float(np.std(vals_all))
     glare_all = float(np.mean(vals_all >= 248))
@@ -553,15 +717,12 @@ def assess_dial_suitability(dial_bgr: np.ndarray) -> tuple[bool, str | None, flo
                 return False, "partial_occlusion", round(max(0.0, 100.0 - hd * 100.0), 1)
 
     # Проверка по 8 угловым секторам циферблата (выявляет узкое боковое/верхнее перекрытие)
-    yy, xx = np.mgrid[0:h, 0:w]
-    ang = (np.degrees(np.arctan2(yy - cy, xx - cx)) + 360.0) % 360.0
     occluded_sectors = 0
     sector_means: list[float] = []
-    for k in range(8):
-        sec_mask = inside & (ang >= k * 45.0) & (ang < (k + 1) * 45.0)
-        if not np.any(sec_mask):
-            continue
+    for sec_mask in _DIAL_SECTORS:
         sv = gray[sec_mask]
+        if not sv.size:
+            continue
         sm = float(np.mean(sv))
         sector_means.append(sm)
         if float(np.mean(sv < 28)) >= 0.65 and float(np.std(sv)) < 25.0:
@@ -591,9 +752,17 @@ def detect_dial(frame_bgr: np.ndarray) -> DialROI | None:
     • YOLO недоступна / прибор не найден -> чистый OpenCV fallback.
     """
     bbox = _yolo_gauge_bbox(frame_bgr)
-    cv_roi = _find_dial_opencv(frame_bgr)
     if bbox is None:
-        return cv_roi
+        return _find_dial_opencv(frame_bgr)
+    gray = _prep_gray(frame_bgr)
+    return _combine_dial_candidates(frame_bgr, bbox, gray, _select_dial_ellipse(_ellipse_candidates(gray)))
+
+
+def _combine_dial_candidates(frame_bgr: np.ndarray, bbox: tuple[int, int, int, int] | None,
+                             gray: np.ndarray, ellipse: DialROI | None) -> DialROI | None:
+    if bbox is None:
+        return _confirm_dial_ellipse(gray, ellipse) if ellipse is not None else _find_dial_circle(gray)
+    cv_roi = ellipse if ellipse is not None else _find_dial_circle(gray)
     x, y, w, h = bbox
     pad_x, pad_y = 0.15 * w, 0.15 * h
     if cv_roi is not None:
@@ -602,7 +771,9 @@ def detect_dial(frame_bgr: np.ndarray) -> DialROI | None:
         if (x - pad_x <= cx <= x + w + pad_x and y - pad_y <= cy <= y + h + pad_y
                 and 0.25 * max(w, h) <= major <= 1.6 * max(w, h)):
             cv_roi.source = "yolo+ellipse"
-            cv_roi.score = max(cv_roi.score, 0.97)
+            # Hough меняет оценку эллипса только с 0.75 на 0.95. Здесь результат
+            # в обоих случаях равен 0.97, а геометрия уже определена контуром.
+            cv_roi.score = 0.97
             return cv_roi
         # Крупный план: циферблат занимает почти весь кадр, и YOLO (обучена на сценах с прибором
         # целиком) выделяет лишь часть лицевой панели — например, нижнюю половину с надписями.
@@ -610,6 +781,8 @@ def detect_dial(frame_bgr: np.ndarray) -> DialROI | None:
         # фрагмент того же прибора, и эллипс точнее.
         if (_inside_ellipse(cv_roi, x + w / 2.0, y + h / 2.0)
                 and w * h < 0.8 * math.pi * cv_roi.axes[0] * cv_roi.axes[1]):
+            if ellipse is not None:
+                _confirm_dial_ellipse(gray, ellipse)
             cv_roi.source = "ellipse"
             cv_roi.score = max(cv_roi.score, 0.9)
             return cv_roi
@@ -622,6 +795,11 @@ def detect_dial(frame_bgr: np.ndarray) -> DialROI | None:
 _SIZE = config.DIAL_SIZE
 _YY, _XX = np.mgrid[0:_SIZE, 0:_SIZE]
 _RR = np.hypot(_XX - _SIZE / 2.0, _YY - _SIZE / 2.0)
+_DIAL_INSIDE = _RR < (_SIZE * 0.43)
+_DIAL_ANGLES = (np.degrees(np.arctan2(_YY - _SIZE // 2, _XX - _SIZE // 2)) + 360.0) % 360.0
+_DIAL_SECTORS = tuple(_DIAL_INSIDE & (_DIAL_ANGLES >= k * 45.0) & (_DIAL_ANGLES < (k + 1) * 45.0)
+                      for k in range(8))
+del _DIAL_ANGLES
 _ANNULUS = (_RR > _SIZE * 0.04) & (_RR < _SIZE * 0.46)
 _HAT_KERNEL = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (31, 31))
 _CLOSE_KERNEL = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
@@ -637,24 +815,25 @@ def _hat_mask(hat: np.ndarray) -> np.ndarray:
     return cv2.morphologyEx(m, cv2.MORPH_CLOSE, _CLOSE_KERNEL)
 
 
-def needle_masks(dial_bgr: np.ndarray) -> dict[str, np.ndarray]:
+def needle_masks(dial_bgr: np.ndarray, *, gray: np.ndarray | None = None,
+                 face_level: float | None = None) -> dict[str, np.ndarray]:
     """
     Вычитание фона шкалы и выделение стрелки морфологическими «шляпами»:
     Black-Hat — тёмная стрелка на светлом фоне; Top-Hat — светлая на тёмном.
     """
-    gray = cv2.cvtColor(dial_bgr, cv2.COLOR_BGR2GRAY)
+    if gray is None:
+        gray = cv2.cvtColor(dial_bgr, cv2.COLOR_BGR2GRAY)
     gray = cv2.GaussianBlur(gray, (5, 5), 0)
-    blackhat = cv2.morphologyEx(gray, cv2.MORPH_BLACKHAT, _HAT_KERNEL)
-    tophat = cv2.morphologyEx(gray, cv2.MORPH_TOPHAT, _HAT_KERNEL)
+    masks = {}
+    if face_level is None or face_level > FACE_DARK_LEVEL:
+        masks["blackhat"] = _hat_mask(cv2.morphologyEx(gray, cv2.MORPH_BLACKHAT, _HAT_KERNEL))
+    if face_level is None or face_level < FACE_LIGHT_LEVEL:
+        masks["tophat"] = _hat_mask(cv2.morphologyEx(gray, cv2.MORPH_TOPHAT, _HAT_KERNEL))
     # красные/цветные стрелки: насыщенность как дополнительный признак
     hsv = cv2.cvtColor(dial_bgr, cv2.COLOR_BGR2HSV)
     sat = cv2.GaussianBlur(hsv[:, :, 1], (5, 5), 0)
-    sat_hat = cv2.morphologyEx(sat, cv2.MORPH_TOPHAT, _HAT_KERNEL)
-    return {
-        "blackhat": _hat_mask(blackhat),
-        "tophat": _hat_mask(tophat),
-        "saturation": _hat_mask(sat_hat),
-    }
+    masks["saturation"] = _hat_mask(cv2.morphologyEx(sat, cv2.MORPH_TOPHAT, _HAT_KERNEL))
+    return masks
 
 
 def _needle_angle_moment(mask: np.ndarray, allowed: np.ndarray | None = None) -> NeedleResult:
@@ -823,8 +1002,9 @@ def scale_arc_evidence(dial_bgr: np.ndarray, allowed: np.ndarray) -> tuple[float
     gray = cv2.cvtColor(dial_bgr, cv2.COLOR_BGR2GRAY).astype(np.float32)
     polar = cv2.warpPolar(gray, (size // 2, 720), (size / 2.0, size / 2.0), size / 2.0,
                           cv2.WARP_POLAR_LINEAR)                      # строки — угол с шагом 0,5°
-    band = polar[:, int(0.55 * size / 2):int(0.98 * size / 2)]
-    profile = np.abs(np.diff(band, axis=0, append=band[:1])).mean(axis=1)
+    # Один тангенциальный градиент для всех полос и колец.
+    gradient = np.abs(np.diff(polar, axis=0, append=polar[:1]))
+    profile = gradient[:, int(0.55 * size / 2):int(0.98 * size / 2)].mean(axis=1)
     idx = np.where(np.repeat(allowed, 2))[0]
     # дуга может проходить через 0°: начинаем обход с первого индекса после разрыва
     if len(idx) and idx[0] == 0 and idx[-1] == 719:
@@ -851,8 +1031,7 @@ def scale_arc_evidence(dial_bgr: np.ndarray, allowed: np.ndarray) -> tuple[float
     for r0 in np.arange(0.55, 0.95, 0.03) * size / 2.0:
         prof = []
         for lo in (r0, r0 + step):
-            sub = polar[:, int(lo):int(lo + step)]
-            g = np.abs(np.diff(sub, axis=0, append=sub[:1])).mean(axis=1)[idx].astype(np.float32)
+            g = gradient[:, int(lo):int(lo + step)].mean(axis=1)[idx]
             prof.append(g - cv2.GaussianBlur(g.reshape(-1, 1), (1, 21), 0).ravel())
         if prof[0].std() > 0.3 and prof[1].std() > 0.3:
             c = float(np.corrcoef(prof[0], prof[1])[0, 1])
@@ -860,8 +1039,7 @@ def scale_arc_evidence(dial_bgr: np.ndarray, allowed: np.ndarray) -> tuple[float
             if c >= SCALE_COHERENCE_MIN:
                 rings.append((int(r0), int(r0 + 2 * step)))
     for lo, hi in rings:
-        sub = polar[:, lo:hi]
-        in_ring = gap_coverage(np.abs(np.diff(sub, axis=0, append=sub[:1])).mean(axis=1))
+        in_ring = gap_coverage(gradient[:, lo:hi].mean(axis=1))
         if in_ring is not None and in_ring[1] > coverage:
             gap, coverage = in_ring
     return gap, coverage, coherence
@@ -880,15 +1058,11 @@ def estimate_needle(dial_bgr: np.ndarray, allowed: np.ndarray | None = None) -> 
     best_moment: NeedleResult | None = None
     best_mask: np.ndarray | None = None
     best_mode = "none"
-    masks = needle_masks(dial_bgr)
     # полярность циферблата: на светлом поле стрелка тёмная (Top-Hat ловит просветы между
     # надписями), на тёмном — светлая; маска насыщенности (цветные стрелки) остаётся всегда
-    face = cv2.cvtColor(dial_bgr, cv2.COLOR_BGR2GRAY)[_ANNULUS]
-    face_level = float(np.median(face))
-    if face_level >= FACE_LIGHT_LEVEL:
-        masks.pop("tophat", None)
-    elif face_level <= FACE_DARK_LEVEL:
-        masks.pop("blackhat", None)
+    gray = cv2.cvtColor(dial_bgr, cv2.COLOR_BGR2GRAY)
+    face_level = float(np.median(gray[_ANNULUS]))
+    masks = needle_masks(dial_bgr, gray=gray, face_level=face_level)
     for mode, mask in masks.items():
         res = _needle_angle_moment(mask, allowed)
         if res.angle_deg is None:
@@ -903,7 +1077,8 @@ def estimate_needle(dial_bgr: np.ndarray, allowed: np.ndarray | None = None) -> 
     if hough.angle_deg is None or _ang_diff(hough.angle_deg, best_moment.angle_deg) > 12:
         # Момент «засорён» цифрами и надписями внутри шкалы. Длинный прямой отрезок через ось —
         # почти всегда сама стрелка: ищем его во всех масках и принимаем, если он уверенный.
-        lines = [(_needle_angle_hough(m, allowed), mode) for mode, m in masks.items()]
+        lines = [(hough if mode == best_mode else _needle_angle_hough(m, allowed), mode)
+                 for mode, m in masks.items()]
         lines = [(h, mode) for h, mode in lines if h.angle_deg is not None]
         if lines:
             line, mode = max(lines, key=lambda hm: hm[0].confidence)

@@ -1,0 +1,252 @@
+{
+  "historical_forecast": {
+    "7e9657d": {
+      "metrics": {
+        "h30_recall_pct": 7.98,
+        "h30_precision_pct": 77.22,
+        "h30_fpr_pct": 2.51,
+        "h30_eta_mae_steps": 7.86,
+        "h30_lead_steps": 7.34,
+        "h30_confusion": [
+          122,
+          36,
+          1406,
+          1398
+        ],
+        "anomaly": {
+          "tp": 650,
+          "fp": 645,
+          "fn": 544,
+          "tn": 1266,
+          "recall_pct": 54.44,
+          "far_pct": 33.75,
+          "precision_pct": 50.19,
+          "f1_pct": 52.23
+        },
+        "pi95_cov_h5": 90.46,
+        "nmae_h5": 6.577,
+        "pi95_cov_h15": 88.05,
+        "nmae_h15": 7.559,
+        "pi95_cov_h30": 84.93,
+        "nmae_h30": 9.003,
+        "pi95_cov_h60": 82.74,
+        "nmae_h60": 10.946
+      },
+      "n_series": 82
+    },
+    "142f540": {
+      "metrics": {
+        "h30_recall_pct": 7.98,
+        "h30_precision_pct": 76.73,
+        "h30_fpr_pct": 2.58,
+        "h30_eta_mae_steps": 7.86,
+        "h30_lead_steps": 7.34,
+        "h30_confusion": [
+          122,
+          37,
+          1406,
+          1397
+        ],
+        "anomaly": {
+          "tp": 650,
+          "fp": 645,
+          "fn": 544,
+          "tn": 1266,
+          "recall_pct": 54.44,
+          "far_pct": 33.75,
+          "precision_pct": 50.19,
+          "f1_pct": 52.23
+        },
+        "pi95_cov_h5": 90.46,
+        "nmae_h5": 6.581,
+        "pi95_cov_h15": 87.97,
+        "nmae_h15": 7.574,
+        "pi95_cov_h30": 84.82,
+        "nmae_h30": 9.037,
+        "pi95_cov_h60": 82.55,
+        "nmae_h60": 11.024
+      },
+      "n_series": 82
+    },
+    "72b64e6": {
+      "metrics": {
+        "h30_recall_pct": 7.98,
+        "h30_precision_pct": 76.73,
+        "h30_fpr_pct": 2.58,
+        "h30_eta_mae_steps": 7.86,
+        "h30_lead_steps": 7.34,
+        "h30_confusion": [
+          122,
+          37,
+          1406,
+          1397
+        ],
+        "anomaly": {
+          "tp": 650,
+          "fp": 645,
+          "fn": 544,
+          "tn": 1266,
+          "recall_pct": 54.44,
+          "far_pct": 33.75,
+          "precision_pct": 50.19,
+          "f1_pct": 52.23
+        },
+        "pi95_cov_h5": 90.46,
+        "nmae_h5": 6.581,
+        "pi95_cov_h15": 87.97,
+        "nmae_h15": 7.574,
+        "pi95_cov_h30": 84.82,
+        "nmae_h30": 9.037,
+        "pi95_cov_h60": 82.55,
+        "nmae_h60": 11.024
+      },
+      "n_series": 82
+    }
+  },
+  "oracle_c2": {
+    "original_inputs": {
+      "total": 1500,
+      "matched": 1500,
+      "feasible": 1114
+    },
+    "additional_inputs": {
+      "total": 180,
+      "matched": 180,
+      "feasible": 151
+    },
+    "legacy_ilp": {
+      "total": 2000,
+      "feasible": 1664,
+      "bnb_match": 2000,
+      "highs_match": 2000
+    }
+  },
+  "oracle_pilot": {
+    "seed": 20261203,
+    "total": 288,
+    "matched": 288,
+    "feasible": 202,
+    "infeasible": 86,
+    "by_mode": {
+      "npv/expected/nominal": {
+        "total": 18,
+        "matched": 18,
+        "feasible": 15
+      },
+      "npv/expected/robust": {
+        "total": 18,
+        "matched": 18,
+        "feasible": 12
+      },
+      "npv/maxmin/nominal": {
+        "total": 18,
+        "matched": 18,
+        "feasible": 12
+      },
+      "npv/maxmin/robust": {
+        "total": 18,
+        "matched": 18,
+        "feasible": 12
+      },
+      "risk_years/expected/nominal": {
+        "total": 18,
+        "matched": 18,
+        "feasible": 11
+      },
+      "risk_years/expected/robust": {
+        "total": 18,
+        "matched": 18,
+        "feasible": 14
+      },
+      "risk_years/maxmin/nominal": {
+        "total": 18,
+        "matched": 18,
+        "feasible": 13
+      },
+      "risk_years/maxmin/robust": {
+        "total": 18,
+        "matched": 18,
+        "feasible": 13
+      },
+      "weighted/expected/nominal": {
+        "total": 18,
+        "matched": 18,
+        "feasible": 14
+      },
+      "weighted/expected/robust": {
+        "total": 18,
+        "matched": 18,
+        "feasible": 15
+      },
+      "weighted/maxmin/nominal": {
+        "total": 18,
+        "matched": 18,
+        "feasible": 11
+      },
+      "weighted/maxmin/robust": {
+        "total": 18,
+        "matched": 18,
+        "feasible": 10
+      },
+      "utility/expected/nominal": {
+        "total": 18,
+        "matched": 18,
+        "feasible": 15
+      },
+      "utility/expected/robust": {
+        "total": 18,
+        "matched": 18,
+        "feasible": 9
+      },
+      "utility/maxmin/nominal": {
+        "total": 18,
+        "matched": 18,
+        "feasible": 14
+      },
+      "utility/maxmin/robust": {
+        "total": 18,
+        "matched": 18,
+        "feasible": 12
+      }
+    },
+    "elapsed_s": 0.334
+  },
+  "forecast_split": {
+    "skab_shared_files": 34,
+    "predictions_before_prefix": 6369,
+    "holdout_official_origins": 27489,
+    "metropt_holdout_annotated_points": 0
+  },
+  "metropt_research": {
+    "t2q_7ch": {
+      "episodes": 27,
+      "normal_hours": 2749.5,
+      "episodes_per_day": 0.23567921440261866,
+      "failures_detected": 4,
+      "before_failure": 2,
+      "lead_min": [
+        -27.0,
+        4.0,
+        5.0,
+        -105.0
+      ],
+      "sampled_rows": 11933,
+      "sampled_steps_over_15m": 229
+    },
+    "gv_3ch": {
+      "episodes": 935,
+      "normal_hours": 2749.5,
+      "episodes_per_day": 8.161483906164758,
+      "failures_detected": 4,
+      "before_failure": 1,
+      "lead_min": [
+        -27.0,
+        -11.0,
+        155.0,
+        -15.0
+      ],
+      "sampled_rows": 11933,
+      "sampled_steps_over_15m": 229
+    }
+  }
+}
