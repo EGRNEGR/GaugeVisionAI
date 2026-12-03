@@ -323,17 +323,39 @@ def test_full_api_sqlite_and_spec_docx_integration() -> dict:
                 assert inf_data["status"] == "infeasible"
                 assert inf_data["solver"]["budget_deficit"] > 0
 
-                # 4. Оптимизатор бюджета: OPTIMAL при 350 000 ₽ + сохранение плана в SQLite
-                r_opt = client.post("/api/optimizer/solve", json={"budget_rub": 350_000, "objective": "weighted_utility", "auto_mandatory_critical": True})
+                # 4. Оптимизатор бюджета: OPTIMAL + сохранение плана в SQLite.
+                # Набор автоматически обязательных позиций (критический износ) зависит от момента запуска демо-симулятора
+                # и накопленных событий, поэтому бюджет привязан к фактической стоимости обязательных позиций стенда:
+                # номинальные 350 000 ₽, а если обязательные позиции дороже, то их стоимость с запасом.
+                r_probe = client.post("/api/optimizer/solve", json={"budget_rub": 5_000_000, "objective": "weighted_utility", "auto_mandatory_critical": True, "include_frontier": False})
+                assert r_probe.status_code == 200, r_probe.text
+                probe = r_probe.json()
+                assert probe["status"] == "optimal"
+                mandatory_capex = int(probe["summary"]["mandatory_capex_rub"])
+                assert probe["summary"]["mandatory_count"] >= 1 and mandatory_capex > 20_000
+                nominal_budget = 350_000
+                budget = max(nominal_budget, -(-(mandatory_capex + 100_000) // 10_000) * 10_000)
+
+                if mandatory_capex > nominal_budget:
+                    # Номинальный бюджет недостаточен: оптимизатор обязан честно назвать INFEASIBLE и точный дефицит
+                    r_short = client.post("/api/optimizer/solve", json={"budget_rub": nominal_budget, "objective": "weighted_utility", "auto_mandatory_critical": True})
+                    assert r_short.status_code == 200
+                    short = r_short.json()
+                    assert short["status"] == "infeasible"
+                    assert short["solver"]["min_required_budget"] == mandatory_capex
+                    assert short["solver"]["budget_deficit"] == mandatory_capex - nominal_budget
+
+                r_opt = client.post("/api/optimizer/solve", json={"budget_rub": budget, "objective": "weighted_utility", "auto_mandatory_critical": True})
                 assert r_opt.status_code == 200
                 opt_data = r_opt.json()
                 assert opt_data["status"] == "optimal"
                 assert opt_data["solver"]["optimality_gap"] == 0.0
-                assert opt_data["summary"]["total_capex_rub"] <= 350_000
+                assert opt_data["summary"]["total_capex_rub"] <= budget
+                assert opt_data["summary"]["total_capex_rub"] >= mandatory_capex
                 assert any(x["instrument_id"] == "sim-02" for x in opt_data["selected"])
                 assert len(opt_data["budget_frontier"]) >= 3
 
-                r_save = client.post("/api/optimizer/plans", json={"name": "Этап 1 КТЦ (350 тыс.)", "budget_rub": 350_000, "objective": "weighted_utility", "auto_mandatory_critical": True})
+                r_save = client.post("/api/optimizer/plans", json={"name": f"Этап 1 КТЦ ({budget // 1000} тыс.)", "budget_rub": budget, "objective": "weighted_utility", "auto_mandatory_critical": True})
                 assert r_save.status_code == 200, r_save.text
                 saved_plan = r_save.json()
                 plan_id = saved_plan["id"]

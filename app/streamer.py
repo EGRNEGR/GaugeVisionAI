@@ -213,6 +213,9 @@ class BaseWorker(ABC):
         self._fps_t0 = time.monotonic()
         self._fps_n = 0
         self._stop = threading.Event()
+        # Проверка остановки и публикация кадра атомарны относительно stop(): после возврата stop()
+        # остановленный воркер не публикует кадр (иначе устаревший кадр попадает в канал заменившего воркера).
+        self._publish_lock = threading.Lock()
 
     def _count_frame(self) -> None:
         self.frames_total += 1
@@ -302,7 +305,8 @@ class CaptureWorker(BaseWorker):
         self._thread.start()
 
     def stop(self) -> None:
-        self._stop.set()
+        with self._publish_lock:
+            self._stop.set()
 
     def join(self, timeout: float = 3.0) -> None:
         if self._thread:
@@ -405,15 +409,16 @@ class CaptureWorker(BaseWorker):
                         time.sleep(0.1)
                         continue
                     read_fails = 0
-                    if self._stop.is_set():
-                        break  # кадр прочитан после stop(): источник уже заменён/удалён
-                    if not got_frame:
-                        got_frame = True
-                        attempt = 0
-                        self.fail_count = 0
-                        self.last_error = None
-                        self._set_status("online")
-                    self.broker.publish(self.cam_id, frame)
+                    with self._publish_lock:
+                        if self._stop.is_set():
+                            break  # кадр прочитан после stop(): источник уже заменён/удалён
+                        if not got_frame:
+                            got_frame = True
+                            attempt = 0
+                            self.fail_count = 0
+                            self.last_error = None
+                            self._set_status("online")
+                        self.broker.publish(self.cam_id, frame)
                     self._count_frame()
                     if self.cam_type == "device":
                         time.sleep(0.01)  # локальная камера — не загружаем CPU впустую
